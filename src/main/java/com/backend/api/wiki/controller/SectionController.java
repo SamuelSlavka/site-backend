@@ -1,16 +1,15 @@
 package com.backend.api.wiki.controller;
 
+import com.backend.api.modules.wiki.application.SectionApplicationService;
 import com.backend.api.security.error.ForbiddenException;
 import com.backend.api.wiki.error.NotAllowedException;
 import com.backend.api.wiki.error.NotFoundException;
 import com.backend.api.wiki.model.RevisionCreationDto;
 import com.backend.api.wiki.model.SectionDto;
 import com.backend.api.wiki.model.SectionPaginationDto;
-import com.backend.api.wiki.service.SectionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -25,8 +24,11 @@ import java.util.Objects;
 @RequestMapping(path = "/api/v1/sections")
 public class SectionController {
     private final Logger logger = LoggerFactory.getLogger((SectionController.class));
-    @Autowired
-    private SectionService sectionService;
+    private final SectionApplicationService sectionApplicationService;
+
+    public SectionController(SectionApplicationService sectionApplicationService) {
+        this.sectionApplicationService = sectionApplicationService;
+    }
 
 
     /**
@@ -50,12 +52,12 @@ public class SectionController {
         SectionPaginationDto pagination = new SectionPaginationDto(page, pageSize, limit, initDepth);
         if (Objects.nonNull(principal)) {
             String userId = principal.getSubject();
-            List<SectionDto> section = sectionService.getSection(sectionId, userId, pagination);
+            List<SectionDto> section = sectionApplicationService.getSection(sectionId, userId, pagination);
             this.logger.info("Section {} fetched by {}", sectionId, userId);
             return section;
 
         } else {
-            return sectionService.getPublicSection(sectionId, pagination);
+            return sectionApplicationService.getPublicSection(sectionId, pagination);
         }
     }
 
@@ -78,7 +80,7 @@ public class SectionController {
         if (Objects.nonNull(principal)) {
             String userId = principal.getSubject();
 
-            SectionDto section = sectionService.createSubSection(sectionId, request, userId);
+            SectionDto section = sectionApplicationService.createSubSection(sectionId, request, userId);
             this.logger.info("Subsection {} created by {}", section.getId(), userId);
             return section;
         }
@@ -103,7 +105,7 @@ public class SectionController {
             NotAllowedException, ForbiddenException {
         if (Objects.nonNull(principal)) {
             String userId = principal.getSubject();
-            SectionDto section = sectionService.createRevision(sectionId, request, userId);
+            SectionDto section = sectionApplicationService.createRevision(sectionId, request, userId);
             this.logger.info("Revision {} created by {}", section.getId(), userId);
             return section;
         }
@@ -124,7 +126,7 @@ public class SectionController {
     public Void deleteSection(@PathVariable("sectionId") String sectionId, @AuthenticationPrincipal Jwt principal) throws NotFoundException, NotAllowedException, ForbiddenException {
         if (Objects.nonNull(principal)) {
             String userId = principal.getSubject();
-            sectionService.deleteSection(sectionId, userId);
+            sectionApplicationService.deleteSection(sectionId, userId);
             this.logger.info("Section {} deleted by {}", sectionId, userId);
             return null;
         }

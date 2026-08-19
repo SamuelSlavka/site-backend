@@ -1,10 +1,13 @@
 package com.backend.api.game.handler;
 
-import com.backend.api.game.entity.Board;
 import com.backend.api.game.entity.Player;
+import com.backend.api.modules.game.domain.GameSessionService;
+import com.backend.api.modules.game.domain.PlayerMoveResult;
+import com.backend.api.modules.game.domain.PlayerMoveStatus;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -14,19 +17,20 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Component
 public class GameHandler extends TextWebSocketHandler {
 
-    private final Map<String, Player> players = new ConcurrentHashMap<>();
-
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+    private final GameSessionService gameSessionService;
 
     private final Logger logger = LoggerFactory.getLogger((GameHandler.class));
 
-    private Board board = new Board();
+    public GameHandler(GameSessionService gameSessionService) {
+        this.gameSessionService = gameSessionService;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
-        String sessionId = session.getId();
         sessions.put(session.getId(), session);
     }
 
@@ -40,25 +44,24 @@ public class GameHandler extends TextWebSocketHandler {
         // Broadcast it to all other players
         switch (type) {
             case "player-start" -> {
-                Player player = new Player(sessionId);
-                this.players.put(sessionId, player);
+                gameSessionService.startPlayer(sessionId);
                 send(session, new JSONObject().put("type", "player-connected").put("id", sessionId));
             }
 
             case "player-move" -> {
-                Player p = players.get(sessionId);
-                if (p == null) return;
-
                 double x = json.getDouble("x");
                 double y = json.getDouble("y");
-                p.setX(x);
-                p.setY(y);
+                PlayerMoveResult result = gameSessionService.movePlayer(sessionId, x, y);
 
-                if (isOutOfBounds(p)) {
+                if (result.status() == PlayerMoveStatus.PLAYER_NOT_FOUND) {
+                    return;
+                }
+
+                if (result.status() == PlayerMoveStatus.PLAYER_DEAD) {
                     removePlayer(sessionId);
                     send(session, new JSONObject().put("type", "player-dead"));
                 } else {
-                    broadcastPlayerUpdate(p);
+                    broadcastPlayerUpdate(result.player());
                 }
             }
 
@@ -67,7 +70,7 @@ public class GameHandler extends TextWebSocketHandler {
                 broadcast(new JSONObject().put("type", "player-dead").put("id", sessionId));
             }
             case "request-existing-players" -> {
-                send(session, new JSONObject().put("type", "existing-players").put("players", players.values()));
+                send(session, new JSONObject().put("type", "existing-players").put("players", gameSessionService.getPlayers()));
             }
             case "ping" -> {
                 Long timestamp = json.getLong("timestamp");
@@ -78,7 +81,7 @@ public class GameHandler extends TextWebSocketHandler {
     }
 
     private void removePlayer(String sessionId) {
-        players.remove(sessionId);
+        gameSessionService.removePlayer(sessionId);
         sessions.remove(sessionId);
         broadcast(new JSONObject().put("type", "player-removed").put("id", sessionId));
     }
@@ -91,10 +94,6 @@ public class GameHandler extends TextWebSocketHandler {
                 .put("y", p.getY());
 
         broadcast(msg);
-    }
-
-    private boolean isOutOfBounds(Player p) {
-        return p.getX() < this.board.getXmin() || p.getX() > this.board.getXmax() || p.getY() < this.board.getYmin() || p.getY() > this.board.getYmax();
     }
 
     private void broadcast(JSONObject msg) {

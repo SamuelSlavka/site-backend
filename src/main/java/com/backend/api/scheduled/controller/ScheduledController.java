@@ -1,11 +1,10 @@
 package com.backend.api.scheduled.controller;
 
+import com.backend.api.modules.scheduled.application.ScheduledApplicationService;
 import com.backend.api.scheduled.entity.Forecast;
 import com.backend.api.scheduled.entity.Weather;
-import com.backend.api.scheduled.service.ApiService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/api/v1/scheduled")
 public class ScheduledController {
     private final Logger logger = LoggerFactory.getLogger((ScheduledController.class));
+    private final ScheduledApplicationService scheduledApplicationService;
 
-    @Autowired
-    private ApiService apiService;
+    public ScheduledController(ScheduledApplicationService scheduledApplicationService) {
+        this.scheduledApplicationService = scheduledApplicationService;
+    }
 
     /**
      * Get endpoint that fetches current weather
@@ -29,7 +30,7 @@ public class ScheduledController {
     @GetMapping(path = "/weather")
     public Weather getWeather() {
         this.logger.info("Fetching weather");
-        return apiService.getLatestWeather();
+        return scheduledApplicationService.getLatestWeather();
     }
 
     /**
@@ -40,7 +41,7 @@ public class ScheduledController {
     @GetMapping(path = "/forecast")
     public Forecast getForecast() {
         this.logger.info("Fetching forecast");
-        return apiService.getLatestForecast();
+        return scheduledApplicationService.getLatestForecast();
     }
 
     /**
@@ -51,6 +52,6 @@ public class ScheduledController {
     @GetMapping(path = "/stocks")
     public String getStocks() {
         this.logger.info("Fetching stocks");
-        return apiService.getLatestStocks();
+        return scheduledApplicationService.getLatestStocks();
     }
 }

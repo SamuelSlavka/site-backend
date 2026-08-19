@@ -1,7 +1,8 @@
 package com.backend.api.wiki.service;
 
+import com.backend.api.core.security.RoleChecker;
+import com.backend.api.modules.wiki.domain.WikiAccessPolicy;
 import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.security.utils.KeycloakRoleConverter;
 import com.backend.api.wiki.entity.Article;
 import com.backend.api.wiki.entity.Revision;
 import com.backend.api.wiki.entity.Section;
@@ -17,7 +18,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,12 +30,21 @@ import java.util.Set;
 @Service
 public class SectionServiceImpl implements SectionService {
     private final Logger logger = LoggerFactory.getLogger((SectionServiceImpl.class));
-    @Autowired
-    private ArticleRepository articleRepository;
-    @Autowired
-    private SectionRepository sectionRepository;
-    @Autowired
-    private HttpServletRequest servletRequest;
+    private final ArticleRepository articleRepository;
+    private final SectionRepository sectionRepository;
+    private final HttpServletRequest servletRequest;
+    private final RoleChecker roleChecker;
+    private final WikiAccessPolicy wikiAccessPolicy;
+
+    public SectionServiceImpl(ArticleRepository articleRepository, SectionRepository sectionRepository,
+                               HttpServletRequest servletRequest, RoleChecker roleChecker,
+                               WikiAccessPolicy wikiAccessPolicy) {
+        this.articleRepository = articleRepository;
+        this.sectionRepository = sectionRepository;
+        this.servletRequest = servletRequest;
+        this.roleChecker = roleChecker;
+        this.wikiAccessPolicy = wikiAccessPolicy;
+    }
 
     /**
      * @inheritDoc
@@ -154,9 +163,8 @@ public class SectionServiceImpl implements SectionService {
      * @return returns true if section was not created by current user
      */
     private boolean writeDisabled(Section section, String userId) {
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(section.getCreatedBy()) && section.getCreatedBy().equals(userId);
-        return !isCreatedByCurrent && !isAdmin;
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
+        return !wikiAccessPolicy.canManageOwnedResource(section.getCreatedBy(), userId, isAdmin);
     }
 
     /**
@@ -170,9 +178,8 @@ public class SectionServiceImpl implements SectionService {
     private boolean createDisabled(Section section, String userId) {
         Article article = section.getArticle();
         boolean isPubliclyEditable = Objects.nonNull(article) ? article.getIsPubliclyEditable() : false;
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(section.getCreatedBy()) && section.getCreatedBy().equals(userId);
-        return !isCreatedByCurrent && !isAdmin && !isPubliclyEditable;
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
+        return !wikiAccessPolicy.canCreateSection(section.getCreatedBy(), userId, isAdmin, isPubliclyEditable);
     }
 
     /**
@@ -184,9 +191,8 @@ public class SectionServiceImpl implements SectionService {
      */
     private boolean readAnyDisabled(String article_id, String userId) {
         Article article = this.articleRepository.getReferenceById(article_id);
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(article.getCreatedBy()) && article.getCreatedBy().equals(userId);
-        return article.getIsPrivate() && (!isCreatedByCurrent && !isAdmin);
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
+        return !wikiAccessPolicy.canReadArticle(article.getIsPrivate(), article.getCreatedBy(), userId, isAdmin);
     }
 
     /**

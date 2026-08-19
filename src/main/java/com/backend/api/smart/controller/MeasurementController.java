@@ -1,17 +1,16 @@
 package com.backend.api.smart.controller;
 
+import com.backend.api.modules.smart.application.MeasurementCommandApplicationService;
+import com.backend.api.modules.smart.application.MeasurementQueryApplicationService;
+import com.backend.api.security.error.UnauthorizedException;
 import com.backend.api.smart.entity.Measurement;
 import com.backend.api.smart.model.MeasurementCreationDto;
-import com.backend.api.smart.service.MeasurementService;
 import com.backend.api.wiki.error.NotFoundException;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
-import javax.ws.rs.NotAuthorizedException;
 import java.util.List;
 
 /**
@@ -22,10 +21,14 @@ import java.util.List;
 public class MeasurementController {
 
     private final Logger logger = LoggerFactory.getLogger((MeasurementController.class));
-    @Value("${API_KEY}")
-    private String apiKey;
-    @Autowired
-    private MeasurementService measurementService;
+    private final MeasurementQueryApplicationService measurementQueryApplicationService;
+    private final MeasurementCommandApplicationService measurementCommandApplicationService;
+
+    public MeasurementController(MeasurementQueryApplicationService measurementQueryApplicationService,
+                                  MeasurementCommandApplicationService measurementCommandApplicationService) {
+        this.measurementQueryApplicationService = measurementQueryApplicationService;
+        this.measurementCommandApplicationService = measurementCommandApplicationService;
+    }
 
     /**
      * Get endpoint that fetches list of measurements
@@ -35,7 +38,7 @@ public class MeasurementController {
     @GetMapping
     public List<Measurement> getMeasurements(@RequestParam long offset, @RequestParam String deviceId) throws NotFoundException {
         this.logger.info("Started fetching measurements with {} offset and {} device", offset, deviceId);
-        return measurementService.getMeasurementsFrom(offset, deviceId);
+        return measurementQueryApplicationService.getMeasurements(offset, deviceId);
     }
 
     /**
@@ -46,17 +49,13 @@ public class MeasurementController {
     @GetMapping(path = "/latest")
     public Measurement getLatestMeasurement() {
         this.logger.info("Started fetching measurements");
-        return measurementService.getLatestMeasurement();
+        return measurementQueryApplicationService.getLatestMeasurement();
     }
 
     @PostMapping
     public Measurement createMeasurement(@Valid @RequestBody MeasurementCreationDto request, @RequestHeader(value =
-            "Api-Key") String apiKey) throws NotFoundException {
+            "Api-Key") String apiKey) throws NotFoundException, UnauthorizedException {
         this.logger.info("Started creating measurement created at {} with key {}", request.getMeasuredAt(), apiKey);
-        if (apiKey.equals(this.apiKey)) {
-            return measurementService.createMeasurement(request);
-        }
-
-        throw new NotAuthorizedException("Wrong api key");
+        return measurementCommandApplicationService.createMeasurement(request, apiKey);
     }
 }

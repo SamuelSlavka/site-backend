@@ -1,11 +1,29 @@
 services:
   postgres:
     image: 'postgres:latest'
-    restart: 'unless-stopped'
-    hostname: 'postgres'
+    restart: unless-stopped
+    hostname: postgres
     environment:
-      - 'POSTGRES_DB=db'
-      - 'POSTGRES_PASSWORD=admin'
-      - 'POSTGRES_USER=admin'
+      - POSTGRES_DB=site
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-admin}
+      - POSTGRES_USER=${POSTGRES_USER:-admin}
     ports:
-      - '5432:5432'
+      - '5435:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/site
+      - PROFILE=psql
+    ports:
+      - '8090:8090'
+
+volumes:
+  postgres_data:

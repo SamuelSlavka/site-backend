@@ -1,8 +1,10 @@
 package com.backend.api.wiki.service;
 
 import com.backend.api.core.model.PaginationDto;
+import com.backend.api.core.security.RoleChecker;
+import com.backend.api.modules.wiki.domain.WikiAccessPolicy;
+import com.backend.api.security.auth.SecurityRoles;
 import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.security.utils.KeycloakRoleConverter;
 import com.backend.api.wiki.entity.Article;
 import com.backend.api.wiki.entity.Section;
 import com.backend.api.wiki.error.NotFoundException;
@@ -12,21 +14,21 @@ import com.backend.api.wiki.repository.ArticleRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
+@ExtendWith(MockitoExtension.class)
 class ArticleServiceTest {
     final String userId = "user-id";
     final String articleId = "article-id";
@@ -39,18 +41,22 @@ class ArticleServiceTest {
     private HttpServletRequest servletRequest;
     @Mock
     private ArticleRepository articleRepository;
-    @InjectMocks
     private ArticleServiceImpl articleService;
 
     @BeforeEach
     void setUp() {
         page = new PaginationDto(0, 10);
-        MockitoAnnotations.openMocks(this);
+        articleService = new ArticleServiceImpl(servletRequest, new RoleChecker(), new WikiAccessPolicy(),
+                articleRepository);
         section = Section.builder().id("section-id").build();
         article = Article.builder().id(articleId).section(section).title("title").build();
         article.create(userId);
         listItem = article.getListItemDto();
         sortedPage = PageRequest.of(0, 10, Sort.by("createdAt").descending());
+    }
+
+    private void setAdmin(boolean admin) {
+        when(servletRequest.isUserInRole(SecurityRoles.ADMIN.name())).thenReturn(admin);
     }
 
     @Test
@@ -65,7 +71,7 @@ class ArticleServiceTest {
     @Test
     void getUserArticles() {
         when(articleRepository.findPrivateArticles(userId, false, sortedPage)).thenReturn(List.of(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        setAdmin(false);
         List<ArticleListItemDto> articles = this.articleService.getUserArticles(page, userId);
 
         assertEquals(listItem, articles.get(0));
@@ -75,7 +81,7 @@ class ArticleServiceTest {
     @Test
     void getAdminArticles() {
         when(articleRepository.findPrivateArticles(userId, true, sortedPage)).thenReturn(List.of(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        setAdmin(true);
         List<ArticleListItemDto> articles = this.articleService.getUserArticles(page, userId);
 
         assertEquals(listItem, articles.get(0));
@@ -105,7 +111,7 @@ class ArticleServiceTest {
     @Test
     void deleteArticle() throws ForbiddenException, NotFoundException {
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        setAdmin(false);
 
         this.articleService.deleteArticle(articleId, userId);
 
@@ -116,7 +122,7 @@ class ArticleServiceTest {
     @Test
     void deleteArticleAsAdmin() throws ForbiddenException, NotFoundException {
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        setAdmin(true);
 
         this.articleService.deleteArticle(articleId, "admin-id");
 
@@ -127,7 +133,7 @@ class ArticleServiceTest {
     @Test
     void deleteArticleAsNonOwner() {
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        setAdmin(false);
 
         assertThrows(ForbiddenException.class, () -> this.articleService.deleteArticle(articleId, "other-id"));
 
@@ -140,7 +146,7 @@ class ArticleServiceTest {
         ArticleCreationDto art = new ArticleCreationDto("title2", false, false);
 
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        setAdmin(false);
 
         ArticleListItemDto created = this.articleService.editArticle(articleId, art, userId);
 
@@ -154,7 +160,7 @@ class ArticleServiceTest {
         ArticleCreationDto art = new ArticleCreationDto("title2", false, false);
 
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        setAdmin(true);
 
         ArticleListItemDto created = this.articleService.editArticle(articleId, art, "admin-id");
 
@@ -168,7 +174,7 @@ class ArticleServiceTest {
         ArticleCreationDto art = new ArticleCreationDto("title2", false, false);
 
         when(articleRepository.findByIdAndDeletedFalse(articleId)).thenReturn(Optional.ofNullable(article));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        setAdmin(false);
 
         assertThrows(ForbiddenException.class, () -> this.articleService.editArticle(articleId, art, "other-user-id"));
         verify(articleRepository, times(0)).save(any(Article.class));

@@ -1,15 +1,21 @@
 package com.backend.api.smart.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.springframework.lang.NonNull;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
 public class DeviceCreationDto {
     @NonNull
     String name;
     Boolean isMain;
+
+    public DeviceCreationDto() {}
+
+    public DeviceCreationDto(@NonNull String name, Boolean isMain) {
+        this.name = name;
+        this.isMain = isMain;
+    }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Boolean getIsMain() { return isMain; }
+    public void setIsMain(Boolean isMain) { this.isMain = isMain; }
 }

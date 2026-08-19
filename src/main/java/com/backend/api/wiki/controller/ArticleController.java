@@ -1,15 +1,14 @@
 package com.backend.api.wiki.controller;
 
 import com.backend.api.core.model.PaginationDto;
+import com.backend.api.modules.wiki.application.ArticleApplicationService;
 import com.backend.api.security.error.ForbiddenException;
 import com.backend.api.wiki.error.NotFoundException;
 import com.backend.api.wiki.model.ArticleCreationDto;
 import com.backend.api.wiki.model.ArticleListItemDto;
-import com.backend.api.wiki.service.ArticleService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +25,11 @@ import static org.springframework.web.bind.annotation.RequestMethod.PUT;
 @RequestMapping(path = "/api/v1/articles")
 public class ArticleController {
     private final Logger logger = LoggerFactory.getLogger((ArticleController.class));
-    @Autowired
-    private ArticleService articleService;
+    private final ArticleApplicationService articleApplicationService;
+
+    public ArticleController(ArticleApplicationService articleApplicationService) {
+        this.articleApplicationService = articleApplicationService;
+    }
 
     /**
      * Get endpoint that fetches list of articles
@@ -45,11 +47,11 @@ public class ArticleController {
         if (Objects.nonNull(principal)) {
             String userId = principal.getSubject();
             this.logger.info("User {} started fetched articles", userId);
-            return articleService.getUserArticles(pagination, userId);
+            return articleApplicationService.getUserArticles(pagination, userId);
 
         } else {
             this.logger.error("Unknown user fetched articles");
-            return articleService.getPublicArticles(pagination);
+            return articleApplicationService.getPublicArticles(pagination);
         }
     }
 
@@ -65,7 +67,7 @@ public class ArticleController {
                                             @AuthenticationPrincipal Jwt principal) {
         String userId = principal.getSubject();
         this.logger.info("User {} started creating article", userId);
-        return articleService.createArticle(request, userId);
+        return articleApplicationService.createArticle(request, userId);
     }
 
     /**
@@ -85,7 +87,7 @@ public class ArticleController {
             ForbiddenException {
         String userId = principal.getSubject();
         this.logger.info("User {} started editing article", userId);
-        return articleService.editArticle(articleId, request, userId);
+        return articleApplicationService.editArticle(articleId, request, userId);
     }
 
     /**
@@ -101,6 +103,6 @@ public class ArticleController {
                               @AuthenticationPrincipal Jwt principal) throws NotFoundException, ForbiddenException {
         String userId = principal.getSubject();
         this.logger.info("User {} started deleting article", userId);
-        articleService.deleteArticle(articleId, userId);
+        articleApplicationService.deleteArticle(articleId, userId);
     }
 }

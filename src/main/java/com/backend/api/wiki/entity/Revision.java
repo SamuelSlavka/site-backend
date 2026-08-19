@@ -5,15 +5,9 @@ import com.backend.api.core.entity.SoftDeletableEntity;
 import com.backend.api.wiki.model.RevisionCreationDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import lombok.*;
 import org.hibernate.annotations.Where;
 
 @Entity
-@Getter
-@Setter
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
 @Where(clause = SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "revision")
 public class Revision extends OwnedEntity {
@@ -28,6 +22,14 @@ public class Revision extends OwnedEntity {
     @NotBlank(message = "Missing revision Title")
     private String title;
 
+    public Revision() {}
+
+    public Revision(String id, String text, String title) {
+        this.id = id;
+        this.text = text;
+        this.title = title;
+    }
+
     public Revision(RevisionCreationDto revisionContent) {
         this.text = revisionContent.getText();
         this.title = revisionContent.getTitle();
@@ -38,6 +40,13 @@ public class Revision extends OwnedEntity {
         this.title = revisionContent.getTitle();
         this.create(user);
     }
+
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getText() { return text; }
+    public void setText(String text) { this.text = text; }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
     @Override
     public String toString() {

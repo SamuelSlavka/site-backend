@@ -1,11 +1,7 @@
 package com.backend.api.wiki.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
 import org.springframework.lang.NonNull;
 
-@Data
-@AllArgsConstructor
 public class ArticleCreationDto {
     @NonNull
     private String title;
@@ -13,4 +9,17 @@ public class ArticleCreationDto {
     private Boolean isPrivate;
     @NonNull
     private Boolean isPubliclyEditable;
+
+    public ArticleCreationDto(@NonNull String title, @NonNull Boolean isPrivate, @NonNull Boolean isPubliclyEditable) {
+        this.title = title;
+        this.isPrivate = isPrivate;
+        this.isPubliclyEditable = isPubliclyEditable;
+    }
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public Boolean getIsPrivate() { return isPrivate; }
+    public void setIsPrivate(Boolean isPrivate) { this.isPrivate = isPrivate; }
+    public Boolean getIsPubliclyEditable() { return isPubliclyEditable; }
+    public void setIsPubliclyEditable(Boolean isPubliclyEditable) { this.isPubliclyEditable = isPubliclyEditable; }
 }

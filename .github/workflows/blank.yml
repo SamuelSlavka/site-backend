@@ -4,50 +4,93 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
+# Cancel in-progress runs on PRs; let main branch runs complete to avoid partial deploys.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v2
-      - name: Set up JDK 20
-        uses: actions/setup-java@v2
-        with:
-          java-version: "20"
-          distribution: "adopt"
+      - uses: actions/checkout@v4
 
-      - name: mvn -B clean package -D skipTests
-        run: mvn -B clean package -D skipTests
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Build and test
+        run: mvn -B clean verify
+
+  build-push:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKER_HUB_USERNAME }}/site-backend
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest
 
       - name: Login to Docker Hub
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
-          username: samsla
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
-      - name: Publish to Docker Hub
-        uses: docker/build-push-action@v3
+      - name: Build and push
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: samsla/site-backend:latest
-      - name: Connect
-        uses: appleboy/ssh-action@master
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=registry,ref=${{ secrets.DOCKER_HUB_USERNAME }}/site-backend:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKER_HUB_USERNAME }}/site-backend:buildcache,mode=max
+
+  deploy:
+    needs: build-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+
+    steps:
+      - name: Deploy to server
+        uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
           script: |
             echo "${{ secrets.SERVER_ENV_PROD }}" > .env-backend
-            docker pull samsla/site-backend:latest
-            docker rm -f site-backend
-            docker run --env-file .env-backend -d --name site-backend --network host samsla/site-backend
-            rm .env-backend 2> /dev/null
+            docker pull ${{ secrets.DOCKER_HUB_USERNAME }}/site-backend:latest
+            docker rm -f site-backend || true
+            docker run --env-file .env-backend -d --name site-backend --network host ${{ secrets.DOCKER_HUB_USERNAME }}/site-backend:latest
+            rm -f .env-backend

@@ -1,8 +1,9 @@
 package com.backend.api.wiki.service;
 
 import com.backend.api.core.model.PaginationDto;
+import com.backend.api.core.security.RoleChecker;
+import com.backend.api.modules.wiki.domain.WikiAccessPolicy;
 import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.security.utils.KeycloakRoleConverter;
 import com.backend.api.wiki.entity.Article;
 import com.backend.api.wiki.entity.Section;
 import com.backend.api.wiki.error.NotFoundException;
@@ -13,7 +14,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -27,10 +27,18 @@ import java.util.List;
 @Service
 public class ArticleServiceImpl implements ArticleService {
     private final Logger logger = LoggerFactory.getLogger((ArticleServiceImpl.class));
-    @Autowired
-    private HttpServletRequest servletRequest;
-    @Autowired
-    private ArticleRepository articleRepository;
+    private final HttpServletRequest servletRequest;
+    private final RoleChecker roleChecker;
+    private final WikiAccessPolicy wikiAccessPolicy;
+    private final ArticleRepository articleRepository;
+
+    public ArticleServiceImpl(HttpServletRequest servletRequest, RoleChecker roleChecker,
+                               WikiAccessPolicy wikiAccessPolicy, ArticleRepository articleRepository) {
+        this.servletRequest = servletRequest;
+        this.roleChecker = roleChecker;
+        this.wikiAccessPolicy = wikiAccessPolicy;
+        this.articleRepository = articleRepository;
+    }
 
     /**
      * @inheritDoc
@@ -50,7 +58,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional
     public List<ArticleListItemDto> getUserArticles(PaginationDto page, String userId) {
         Pageable sortedPage = PageRequest.of(page.getPage(), page.getPageSize(), Sort.by("createdAt").descending());
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
 
         List<Article> articles = articleRepository.findPrivateArticles(userId, isAdmin, sortedPage);
         return articleToListDto(articles);
@@ -80,12 +88,12 @@ public class ArticleServiceImpl implements ArticleService {
             , ForbiddenException {
         Article article = articleRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("Article not found"));
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
 
         article.setTitle(data.getTitle());
         article.setIsPrivate(data.getIsPrivate());
 
-        if (!userId.equals(article.getCreatedBy()) && !isAdmin) {
+        if (!wikiAccessPolicy.canManageOwnedResource(article.getCreatedBy(), userId, isAdmin)) {
             throw new ForbiddenException("Article edit not allowed");
         }
         this.logger.info("User {} updated article {}", userId, article.getId());
@@ -101,9 +109,9 @@ public class ArticleServiceImpl implements ArticleService {
     public void deleteArticle(String articleId, String userId) throws NotFoundException, ForbiddenException {
         Article article = articleRepository.findByIdAndDeletedFalse(articleId)
                 .orElseThrow(() -> new NotFoundException("Article not found"));
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
+        boolean isAdmin = roleChecker.isAdmin(servletRequest);
 
-        if (!userId.equals(article.getCreatedBy()) && !isAdmin) {
+        if (!wikiAccessPolicy.canManageOwnedResource(article.getCreatedBy(), userId, isAdmin)) {
             throw new ForbiddenException("Article delete not allowed");
         }
         this.logger.info("User {} deleted article {}", userId, article.getId());

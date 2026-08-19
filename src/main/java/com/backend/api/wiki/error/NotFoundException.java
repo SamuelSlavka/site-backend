@@ -1,6 +1,6 @@
 package com.backend.api.wiki.error;
 
-public class NotFoundException extends Exception {
+public class NotFoundException extends RuntimeException {
     public NotFoundException() {
         super();
     }

@@ -1,32 +1,93 @@
 # site backend
 
-App written in Java for smart home stuff, dahsboard and management of md documents. By default, this project needs psql and keycloak instances. Docker
-compose for both can be found in the [site](https://github.com/SamuelSlavka/site) repo. After setting both env
-files to common values (if applicable) and running the docker compose, this application will be fully
-functional.
+App written in Java for smart home stuff, dashboard and management of md documents. By default, this project needs Postgres and Keycloak instances.
 
 ### Setup
 
-    $ cp .env.dist .env     
-For keycloak setup in the`.env` file, set `ISSUER_URI` and `JWK_SET_URI` as a links to your Keycloak instance.
-In the site repo set as following (`site` is name of realm.):
+    $ cp .env.dist .env
+
+For Keycloak setup in the `.env` file, set `ISSUER_URI` and `JWK_SET_URI` as links to your Keycloak instance.
+In the [site](https://github.com/SamuelSlavka/site) repo set as following (`site` is the name of the realm):
 
     ISSUER_URI=http://localhost:8080/realms/site
     JWK_SET_URI=http://localhost:8080/realms/site/protocol/openid-connect/certs
 
-The app needs postgres to run. If you want to
-use test db for development in `.env` set `PROFILE=test`. `PROFILE=dev` will start in mem db. REcursive select of sections won't work. But no local db needed.
-Further also set `POSTGRES_USER` for admin username
-and `POSTGRES_PASSWORD` as admin password in your db instance. 
+Also set `POSTGRES_USER` and `POSTGRES_PASSWORD` to match your preferred DB credentials.
 
-If you are not using local db instance change in `application.yml` property `spring.datasource.url` to url leading to
-you psql instance.
-Eg. `url: jdbc:postgresql://localhost:5435/site`
+### Running with Docker Compose (recommended)
 
-#### Before running you need to init and install:
+Docker Compose builds the application and starts both the backend and Postgres:
 
-    $ mvn install
+    $ docker compose up --build
 
-#### To run the app use following:
+The API will be available at `http://localhost:8090`.
+Swagger UI is at `http://localhost:8090/api/v1/docs`.
 
-    $ mvn spring-boot:run
+To run in the background:
+
+    $ docker compose up --build -d
+
+To stop:
+
+    $ docker compose down
+
+### Running locally
+
+Requires a running Postgres instance. Start only the database via Compose:
+
+    $ docker compose up postgres -d
+
+#### Requirements
+
+- Java 21
+- Maven (or use the included Maven Wrapper)
+
+#### Install and run:
+
+    $ ./mvnw clean install
+    $ ./mvnw spring-boot:run
+
+For in-memory H2 development (no Postgres needed — recursive section queries won't work):
+
+    $ PROFILE=test ./mvnw spring-boot:run
+
+### CI/CD
+
+The GitHub Actions workflow (`.github/workflows/blank.yml`) runs on every push and pull request to `main`:
+
+1. **test** — builds and runs tests via Maven (runs on all pushes and PRs)
+2. **build-push** — builds the Docker image and pushes to Docker Hub (main branch only)
+3. **deploy** — pulls the new image and restarts the container on the remote server (main branch only)
+
+The following repository secrets must be configured under **Settings → Secrets and variables → Actions**:
+
+| Secret | Description |
+|---|---|
+| `DOCKER_HUB_USERNAME` | Docker Hub username |
+| `DOCKER_HUB_ACCESS_TOKEN` | Docker Hub access token (not your password) |
+| `HOST` | SSH host of the deployment server |
+| `USERNAME` | SSH username on the deployment server |
+| `KEY` | SSH private key for the deployment server |
+| `SERVER_ENV_PROD` | Full contents of the production `.env` file |
+
+### Modular architecture
+
+Code is being modernized into a modular monolith under `com.backend.api.modules` with module slices:
+
+- `wiki`
+- `smart`
+- `scheduled`
+- `game`
+
+Each module follows layered packages:
+
+- `api`
+- `application`
+- `domain`
+- `infrastructure`
+
+Dependency direction rules:
+
+- `api -> application -> domain`
+- `infrastructure -> application/domain`
+- controllers should not depend on repositories directly

@@ -21,12 +21,16 @@ spring:
           client-id: site-backend
           issuer-uri: ${ISSUER_URI}
           jwk-set-uri: ${JWK_SET_URI}
-  level:
-    org.springframework.security: DEBUG
   datasource:
     autoCommit: false
   mvc:
     dispatch-options-request: true
+
+app:
+  ssl:
+    # Set to true only when the OAuth2 server uses a self-signed certificate (dev/staging only).
+    # WARNING: never enable in production. Proper fix: keytool -import the server cert into the JVM truststore.
+    skip-verification: ${SSL_SKIP_VERIFICATION:false}
 
 logging:
   file:
@@ -35,8 +39,7 @@ logging:
     name:
       logs.log
   level:
-    org:
-      keycloak: DEBUG
+    org.springframework.security: DEBUG
 
 management:
   endpoints:
@@ -86,24 +89,31 @@ spring:
     activate:
       on-profile: test
   datasource:
-    url: jdbc:postgresql://localhost:5435/test
-    username: ${POSTGRES_USER}
-    password: ${POSTGRES_PASSWORD}
+    url: jdbc:h2:mem:site-backend-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
   jpa:
     hibernate:
       ddl-auto: create-drop
-      hbm2ddl:
-        auto:
-          create-drop
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
     show-sql: true
   flyway:
-    enabled: true
-    schemas: public
-    locations: classpath:db/migration
+    enabled: false
+  sql:
+    init:
+      mode: never
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost/test
+          jwk-set-uri: http://localhost/test/jwks
+OPEN_WEATHER_API: test
+API_KEY: test
 springdoc:
   swagger-ui:
     path: /api/v1/docs

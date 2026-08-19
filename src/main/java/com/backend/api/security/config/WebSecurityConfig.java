@@ -1,8 +1,7 @@
 package com.backend.api.security.config;
 
 import com.backend.api.security.error.SecurityErrorHandler;
-import com.backend.api.security.utils.KeycloakRoleConverter;
-import lombok.RequiredArgsConstructor;
+import com.backend.api.security.auth.JwtRealmRoleConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -22,12 +21,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
-@RequiredArgsConstructor
 @Configuration
 @EnableWebSecurity
 public class WebSecurityConfig {
 
     private final SecurityErrorHandler errorHandler;
+
+    public WebSecurityConfig(SecurityErrorHandler errorHandler) {
+        this.errorHandler = errorHandler;
+    }
 
     @Bean
     protected SecurityFilterChain securityFilterChain(final HttpSecurity http) throws Exception {
@@ -68,7 +70,7 @@ public class WebSecurityConfig {
 
     private Converter<Jwt, ? extends AbstractAuthenticationToken> jwtConverter() {
         final JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
-        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(new KeycloakRoleConverter());
+        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(new JwtRealmRoleConverter());
         return jwtAuthenticationConverter;
     }
 }

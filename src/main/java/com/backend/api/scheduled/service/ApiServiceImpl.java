@@ -1,6 +1,7 @@
 package com.backend.api.scheduled.service;
 
-import com.backend.api.scheduled.cosntants.Constants;
+import com.backend.api.modules.scheduled.infrastructure.OpenWeatherClient;
+import com.backend.api.scheduled.constants.Constants;
 import com.backend.api.scheduled.entity.Forecast;
 import com.backend.api.scheduled.entity.Weather;
 import com.backend.api.scheduled.repository.ForecastRepository;
@@ -8,10 +9,9 @@ import com.backend.api.scheduled.repository.WeatherRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClientException;
 
 import java.util.Optional;
 
@@ -23,14 +23,16 @@ public class ApiServiceImpl implements ApiService {
     @Value("${OPEN_WEATHER_API}")
     private String weatherApiKey;
 
-    @Value("${ALPHA_VANTAGE_API}")
-    private String alphaApiKey;
+    private final OpenWeatherClient openWeatherClient;
+    private final ForecastRepository forecastRepository;
+    private final WeatherRepository weatherRepository;
 
-    @Autowired
-    private ForecastRepository forecastRepository;
-
-    @Autowired
-    private WeatherRepository weatherRepository;
+    public ApiServiceImpl(OpenWeatherClient openWeatherClient, ForecastRepository forecastRepository,
+                          WeatherRepository weatherRepository) {
+        this.openWeatherClient = openWeatherClient;
+        this.forecastRepository = forecastRepository;
+        this.weatherRepository = weatherRepository;
+    }
 
     @Override
     @Transactional
@@ -45,49 +47,45 @@ public class ApiServiceImpl implements ApiService {
     @Override
     @Transactional
     public void callWeatherApi() {
-        String weatherUrl = String.format("%s&appid=%s&units=metric", Constants.weatherBaseUrl, weatherApiKey);
-        RestTemplate restTemplate = new RestTemplate();
         try {
-            Weather weatherResponse = restTemplate.getForObject(weatherUrl, Weather.class);
-            Optional<Forecast> forecast = forecastRepository.findById(Constants.weatherId);
+            Weather weatherResponse = openWeatherClient.fetchCurrentWeather(weatherApiKey);
+            Optional<Forecast> forecast = forecastRepository.findById(Constants.WEATHER_ID);
             if (weatherResponse != null && forecast.isPresent()) {
-                weatherRepository.deleteByForecastId(Constants.weatherId);
+                weatherRepository.deleteByForecastId(Constants.WEATHER_ID);
                 weatherResponse.setForecast(forecast.get());
                 weatherRepository.save(weatherResponse);
                 logger.info("Weather updated");
             }
             logger.info("Weather Task executed");
-        } catch (Exception e) {
-            logger.info("Weather Task failed");
+        } catch (RestClientException e) {
+            logger.error("Weather Task failed", e);
         }
     }
 
     public Weather getLatestWeather() {
-        Optional<Forecast> fr = forecastRepository.findById(Constants.weatherId);
+        Optional<Forecast> fr = forecastRepository.findById(Constants.WEATHER_ID);
         return fr.map(forecast -> forecast.getList().isEmpty() ? null : forecast.getList().get(0)).orElse(null);
     }
 
     @Override
     @Transactional
     public void callForecastApi() {
-        String forecastUrl = String.format("%s&appid=%s&units=metric&cnt=9", Constants.forecastBaseUrl, weatherApiKey);
-        RestTemplate restTemplate = new RestTemplate();
         try {
-            Forecast forecastResponse = restTemplate.getForObject(forecastUrl, Forecast.class);
+            Forecast forecastResponse = openWeatherClient.fetchForecast(weatherApiKey);
             if (forecastResponse != null) {
-                forecastResponse.setId(Constants.forecastId);
-                weatherRepository.deleteByForecastId(Constants.forecastId);
+                forecastResponse.setId(Constants.FORECAST_ID);
+                weatherRepository.deleteByForecastId(Constants.FORECAST_ID);
                 forecastRepository.save(forecastResponse);
                 logger.info("Forecast updated");
             }
             logger.info("Forecast Task executed");
-        } catch (Exception e) {
-            logger.info("Forecast Task failed");
+        } catch (RestClientException e) {
+            logger.error("Forecast Task failed", e);
         }
     }
 
     public Forecast getLatestForecast() {
-        Optional<Forecast> fr = forecastRepository.findById(Constants.forecastId);
+        Optional<Forecast> fr = forecastRepository.findById(Constants.FORECAST_ID);
         return fr.orElse(null);
     }
 }
