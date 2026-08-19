@@ -31,8 +31,15 @@ jobs:
           distribution: "temurin"
           cache: "maven"
 
+      - name: Update CA certificates
+        run: sudo update-ca-certificates
+
       - name: Build and test
         run: mvn -B clean verify
+        env:
+          JAVA_TOOL_OPTIONS: >-
+            -Djava.security.egd=file:/dev/./urandom
+            -Dhttps.protocols=TLSv1.2,TLSv1.3
 
   build-push:
     needs: test
