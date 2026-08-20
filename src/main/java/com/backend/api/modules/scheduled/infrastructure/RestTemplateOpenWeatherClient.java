@@ -1,8 +1,8 @@
 package com.backend.api.modules.scheduled.infrastructure;
 
 import com.backend.api.scheduled.constants.Constants;
-import com.backend.api.scheduled.entity.Forecast;
-import com.backend.api.scheduled.entity.Weather;
+import com.backend.api.scheduled.domain.Forecast;
+import com.backend.api.scheduled.domain.Weather;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;

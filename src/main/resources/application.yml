@@ -38,8 +38,6 @@ logging:
       ./logs
     name:
       logs.log
-  level:
-    org.springframework.security: DEBUG
 
 management:
   endpoints:
@@ -114,6 +112,9 @@ spring:
           jwk-set-uri: http://localhost/test/jwks
 OPEN_WEATHER_API: test
 API_KEY: test
+logging:
+  level:
+    org.springframework.security: DEBUG
 springdoc:
   swagger-ui:
     path: /api/v1/docs

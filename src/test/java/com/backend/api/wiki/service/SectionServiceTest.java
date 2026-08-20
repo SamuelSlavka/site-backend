@@ -1,20 +1,20 @@
-package com.backend.api.wiki.service;
+package com.backend.api.wiki.application;
 
 import com.backend.api.core.security.RoleChecker;
 import com.backend.api.modules.wiki.domain.WikiAccessPolicy;
 import com.backend.api.security.auth.SecurityRoles;
 import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.wiki.entity.Article;
-import com.backend.api.wiki.entity.Section;
-import com.backend.api.wiki.error.NotAllowedException;
-import com.backend.api.wiki.error.NotFoundException;
-import com.backend.api.wiki.model.RevisionCreationDto;
-import com.backend.api.wiki.model.SectionDto;
-import com.backend.api.wiki.model.SectionPaginationDto;
-import com.backend.api.wiki.projection.SectionProjection;
-import com.backend.api.wiki.projection.SectionProjectionImpl;
-import com.backend.api.wiki.repository.ArticleRepository;
-import com.backend.api.wiki.repository.SectionRepository;
+import com.backend.api.wiki.domain.Article;
+import com.backend.api.wiki.domain.Section;
+import com.backend.api.wiki.domain.exception.NotAllowedException;
+import com.backend.api.wiki.domain.exception.NotFoundException;
+import com.backend.api.wiki.api.dto.RevisionCreationDto;
+import com.backend.api.wiki.api.dto.SectionDto;
+import com.backend.api.wiki.api.dto.SectionPaginationDto;
+import com.backend.api.wiki.infrastructure.SectionProjection;
+import com.backend.api.wiki.infrastructure.SectionProjectionImpl;
+import com.backend.api.wiki.infrastructure.ArticleRepository;
+import com.backend.api.wiki.infrastructure.SectionRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -58,12 +58,12 @@ class SectionServiceTest {
 
     @Mock
     private HttpServletRequest servletRequest;
-    private SectionServiceImpl sectionService;
+    private SectionApplicationServiceImpl sectionService;
 
     @BeforeEach
     public void setUp() {
         page = new SectionPaginationDto(0, 10, 10, 0);
-        sectionService = new SectionServiceImpl(articleRepository, sectionRepository, servletRequest,
+        sectionService = new SectionApplicationServiceImpl(articleRepository, sectionRepository, servletRequest,
                 new RoleChecker(), new WikiAccessPolicy());
         projection = new SectionProjectionImpl(sectionId, "rev", "super", 0, 0, userId, articleId, "text", "title");
         sectionDto = sectionService.sectionProjectionToDto(projection);

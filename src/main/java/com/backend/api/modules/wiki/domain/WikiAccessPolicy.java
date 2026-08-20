@@ -2,26 +2,33 @@ package com.backend.api.modules.wiki.domain;
 
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
-
 @Component
 public class WikiAccessPolicy {
-    public boolean canManageOwnedResource(String resourceOwnerId, String actorId, boolean isAdmin) {
-        return isAdmin || isOwner(resourceOwnerId, actorId);
+    
+    public boolean canManageOwnedResource(String resourceOwnerId, String userId, boolean isAdmin) {
+        if (isAdmin) {
+            return true;
+        }
+        return resourceOwnerId.equals(userId);
     }
-
-    public boolean canReadArticle(boolean isPrivate, String articleOwnerId, String actorId, boolean isAdmin) {
+    
+    public boolean canReadArticle(boolean isPrivate, String ownerId, String userId, boolean isAdmin) {
         if (!isPrivate) {
             return true;
         }
-        return isAdmin || isOwner(articleOwnerId, actorId);
+        if (isAdmin) {
+            return true;
+        }
+        return ownerId.equals(userId);
     }
-
-    public boolean canCreateSection(String sectionOwnerId, String actorId, boolean isAdmin, boolean isPubliclyEditable) {
-        return isPubliclyEditable || isAdmin || isOwner(sectionOwnerId, actorId);
-    }
-
-    private boolean isOwner(String resourceOwnerId, String actorId) {
-        return Objects.nonNull(resourceOwnerId) && resourceOwnerId.equals(actorId);
+    
+    public boolean canCreateSection(String sectionCreatedBy, String userId, boolean isAdmin, boolean isPubliclyEditable) {
+        if (isAdmin) {
+            return true;
+        }
+        if (isPubliclyEditable) {
+            return true;
+        }
+        return sectionCreatedBy.equals(userId);
     }
 }

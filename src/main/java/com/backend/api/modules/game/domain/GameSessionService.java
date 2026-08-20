@@ -1,7 +1,7 @@
 package com.backend.api.modules.game.domain;
 
-import com.backend.api.game.entity.Board;
-import com.backend.api.game.entity.Player;
+import com.backend.api.modules.game.domain.Board;
+import com.backend.api.modules.game.domain.Player;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;

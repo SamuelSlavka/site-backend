@@ -1,7 +1,7 @@
 package com.backend.api.modules.scheduled.infrastructure;
 
-import com.backend.api.scheduled.entity.Forecast;
-import com.backend.api.scheduled.entity.Weather;
+import com.backend.api.scheduled.domain.Forecast;
+import com.backend.api.scheduled.domain.Weather;
 import org.springframework.web.client.RestClientException;
 
 public interface OpenWeatherClient {

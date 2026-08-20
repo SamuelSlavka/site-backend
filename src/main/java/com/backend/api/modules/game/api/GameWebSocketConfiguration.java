@@ -1,6 +1,6 @@
 package com.backend.api.modules.game.api;
 
-import com.backend.api.game.handler.GameHandler;
+import com.backend.api.modules.game.api.GameHandler;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;

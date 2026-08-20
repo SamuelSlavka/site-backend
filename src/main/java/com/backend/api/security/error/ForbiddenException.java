@@ -1,6 +1,6 @@
 package com.backend.api.security.error;
 
-public class ForbiddenException extends Exception {
+public class ForbiddenException extends RuntimeException {
 
     public ForbiddenException() {
         super();
@@ -9,7 +9,6 @@ public class ForbiddenException extends Exception {
     public ForbiddenException(String message) {
         super(message);
     }
-
 
     public ForbiddenException(String message, Throwable cause) {
         super(message, cause);

@@ -1,7 +1,7 @@
-package com.backend.api.wiki.repository;
+package com.backend.api.wiki.infrastructure;
 
-import com.backend.api.wiki.entity.Article;
-import com.backend.api.wiki.model.ArticleCreationDto;
+import com.backend.api.wiki.domain.Article;
+import com.backend.api.wiki.api.dto.ArticleCreationDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

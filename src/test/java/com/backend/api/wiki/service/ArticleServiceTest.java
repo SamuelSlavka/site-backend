@@ -1,16 +1,16 @@
-package com.backend.api.wiki.service;
+package com.backend.api.wiki.application;
 
 import com.backend.api.core.model.PaginationDto;
 import com.backend.api.core.security.RoleChecker;
 import com.backend.api.modules.wiki.domain.WikiAccessPolicy;
 import com.backend.api.security.auth.SecurityRoles;
 import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.wiki.entity.Article;
-import com.backend.api.wiki.entity.Section;
-import com.backend.api.wiki.error.NotFoundException;
-import com.backend.api.wiki.model.ArticleCreationDto;
-import com.backend.api.wiki.model.ArticleListItemDto;
-import com.backend.api.wiki.repository.ArticleRepository;
+import com.backend.api.wiki.domain.Article;
+import com.backend.api.wiki.domain.Section;
+import com.backend.api.wiki.domain.exception.NotFoundException;
+import com.backend.api.wiki.api.dto.ArticleCreationDto;
+import com.backend.api.wiki.api.dto.ArticleListItemDto;
+import com.backend.api.wiki.infrastructure.ArticleRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,12 +41,12 @@ class ArticleServiceTest {
     private HttpServletRequest servletRequest;
     @Mock
     private ArticleRepository articleRepository;
-    private ArticleServiceImpl articleService;
+    private ArticleApplicationServiceImpl articleService;
 
     @BeforeEach
     void setUp() {
         page = new PaginationDto(0, 10);
-        articleService = new ArticleServiceImpl(servletRequest, new RoleChecker(), new WikiAccessPolicy(),
+        articleService = new ArticleApplicationServiceImpl(servletRequest, new RoleChecker(), new WikiAccessPolicy(),
                 articleRepository);
         section = Section.builder().id("section-id").build();
         article = Article.builder().id(articleId).section(section).title("title").build();

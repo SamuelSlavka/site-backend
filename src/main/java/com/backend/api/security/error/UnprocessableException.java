@@ -1,6 +1,6 @@
 package com.backend.api.security.error;
 
-public class UnprocessableException extends Exception {
+public class UnprocessableException extends RuntimeException {
 
     public UnprocessableException() {
         super();

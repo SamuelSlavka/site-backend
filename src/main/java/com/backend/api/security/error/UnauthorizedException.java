@@ -1,6 +1,6 @@
 package com.backend.api.security.error;
 
-public class UnauthorizedException extends Exception {
+public class UnauthorizedException extends RuntimeException {
 
     public UnauthorizedException() {
         super();
