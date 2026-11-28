@@ -1,7 +1,7 @@
 package com.backend.api.scheduled;
 
 import com.backend.api.Utils.PostgresTestcontainersConfig;
-import com.backend.api.scheduled.cosntants.Constants;
+import com.backend.api.scheduled.constants.Constants;
 import com.backend.api.scheduled.service.ApiServiceImpl;
 import com.backend.api.scheduled.tasks.ScheduledTask;
 import org.junit.jupiter.api.BeforeEach;

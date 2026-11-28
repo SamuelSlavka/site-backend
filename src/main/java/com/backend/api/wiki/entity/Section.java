@@ -21,6 +21,9 @@ import java.util.*;
 @SQLRestriction(SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "section")
 public class Section extends OwnedEntity {
+    /** Deepest allowed subsection level; the article's root section has depth 0. */
+    public static final int MAX_DEPTH = 3;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -46,7 +49,7 @@ public class Section extends OwnedEntity {
     @Column(name = "section_order", nullable = false)
     private Integer sectionOrder = 0;
 
-    @Max(value = 3, message = "Depth too low")
+    @Max(value = MAX_DEPTH, message = "Depth too high")
     private Integer depth = 0;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -62,11 +65,12 @@ public class Section extends OwnedEntity {
     }
 
     public Section(Revision latestRevision, Section superSection, String userId) {
-        this.revisions = List.of(latestRevision);
+        this.revisions = new ArrayList<>(List.of(latestRevision));
         this.latestRevision = latestRevision;
         this.superSection = superSection;
         this.article = superSection.getArticle();
-        this.sectionOrder = superSection.getSubsections().size();
+        // max + 1 rather than size(): deleted siblings are filtered out, so size() could reuse an order
+        this.sectionOrder = superSection.getSubsections().stream().mapToInt(Section::getSectionOrder).max().orElse(-1) + 1;
         this.depth = superSection.getDepth() + 1;
         this.create(userId);
     }

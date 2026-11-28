@@ -1,8 +1,9 @@
 package com.backend.api.wiki.controller;
 
-import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.wiki.error.NotAllowedException;
-import com.backend.api.wiki.error.NotFoundException;
+import lombok.RequiredArgsConstructor;
+import com.backend.api.core.error.ForbiddenException;
+import com.backend.api.core.error.NotAllowedException;
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.wiki.model.RevisionCreationDto;
 import com.backend.api.wiki.model.SectionDto;
 import com.backend.api.wiki.model.SectionPaginationDto;
@@ -10,7 +11,6 @@ import com.backend.api.wiki.service.SectionService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -23,10 +23,10 @@ import java.util.Objects;
  */
 @RestController
 @RequestMapping(path = "/api/v1/sections")
+@RequiredArgsConstructor
 public class SectionController {
     private final Logger logger = LoggerFactory.getLogger((SectionController.class));
-    @Autowired
-    private SectionService sectionService;
+    private final SectionService sectionService;
 
 
     /**

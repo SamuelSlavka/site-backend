@@ -1,8 +1,8 @@
 package com.backend.api.wiki.service;
 
 import com.backend.api.core.model.PaginationDto;
-import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.wiki.error.NotFoundException;
+import com.backend.api.core.error.ForbiddenException;
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.wiki.model.ArticleCreationDto;
 import com.backend.api.wiki.model.ArticleListItemDto;
 

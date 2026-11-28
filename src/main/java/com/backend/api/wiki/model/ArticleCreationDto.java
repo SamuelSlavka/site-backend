@@ -1,16 +1,19 @@
 package com.backend.api.wiki.model;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import org.springframework.lang.NonNull;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
 public class ArticleCreationDto {
-    @NonNull
+    @NotBlank
     private String title;
-    @NonNull
+    @NotNull
     private Boolean isPrivate;
-    @NonNull
+    @NotNull
     private Boolean isPubliclyEditable;
 }

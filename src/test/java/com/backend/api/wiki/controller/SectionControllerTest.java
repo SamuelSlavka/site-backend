@@ -114,7 +114,7 @@ class SectionControllerTest {
 
         mockMvc.perform(post("/api/v1/sections/id/" + sectionId).contentType(MediaType.APPLICATION_JSON)
                         .content("{ \"text\": \"text\"}")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Message not readable"));
+                .andExpect(jsonPath("$.message").value("title: must not be blank"));
     }
 
     @Test

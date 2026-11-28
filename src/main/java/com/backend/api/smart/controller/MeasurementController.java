@@ -3,61 +3,53 @@ package com.backend.api.smart.controller;
 import com.backend.api.smart.entity.Measurement;
 import com.backend.api.smart.model.MeasurementCreationDto;
 import com.backend.api.smart.service.MeasurementService;
-import com.backend.api.wiki.error.NotFoundException;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.*;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 /**
- * Measurement controller that provides crud actions on Measurement entity
+ * Measurements: read publicly by the dashboard, written by devices that authenticate with the {@code Api-Key} header.
  */
 @RestController
 @RequestMapping(path = "/api/v1/measurements")
 public class MeasurementController {
+    private final MeasurementService measurementService;
+    private final byte[] apiKey;
 
-    private final Logger logger = LoggerFactory.getLogger((MeasurementController.class));
-    @Value("${API_KEY}")
-    private String apiKey;
-    @Autowired
-    private MeasurementService measurementService;
+    public MeasurementController(MeasurementService measurementService, @Value("${API_KEY}") String apiKey) {
+        this.measurementService = measurementService;
+        this.apiKey = apiKey.getBytes(StandardCharsets.UTF_8);
+    }
 
     /**
-     * Get endpoint that fetches list of measurements
-     *
-     * @return returns body of HTTP response with list of measurements
+     * @param offset days to look back, 0 for the whole history
      */
     @GetMapping
-    public List<Measurement> getMeasurements(@RequestParam long offset, @RequestParam String deviceId) throws NotFoundException {
-        this.logger.info("Started fetching measurements with {} offset and {} device", offset, deviceId);
+    public List<Measurement> getMeasurements(@RequestParam long offset, @RequestParam String deviceId) {
         return measurementService.getMeasurementsFrom(offset, deviceId);
     }
 
     /**
-     * Get endpoint that fetches latest measurement
-     *
-     * @return returns body of HTTP response with list of measurements
+     * Latest measurement of the main device.
      */
     @GetMapping(path = "/latest")
     public Measurement getLatestMeasurement() {
-        this.logger.info("Started fetching measurements");
         return measurementService.getLatestMeasurement();
     }
 
     @PostMapping
-    public Measurement createMeasurement(@Valid @RequestBody MeasurementCreationDto request, @RequestHeader(value =
-            "Api-Key") String apiKey) throws NotFoundException {
-        this.logger.info("Started creating measurement created at {} with key {}", request.getMeasuredAt(), apiKey);
-        if (apiKey.equals(this.apiKey)) {
-            return measurementService.createMeasurement(request);
+    public Measurement createMeasurement(@Valid @RequestBody MeasurementCreationDto request,
+                                         @RequestHeader("Api-Key") String providedKey) {
+        // constant-time comparison; never log the key
+        if (apiKey.length == 0 || !MessageDigest.isEqual(apiKey, providedKey.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong api key");
         }
-
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong api key");
+        return measurementService.createMeasurement(request);
     }
 }

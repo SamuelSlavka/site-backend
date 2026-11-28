@@ -1,15 +1,15 @@
 package com.backend.api.wiki.controller;
 
+import lombok.RequiredArgsConstructor;
 import com.backend.api.core.model.PaginationDto;
-import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.wiki.error.NotFoundException;
+import com.backend.api.core.error.ForbiddenException;
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.wiki.model.ArticleCreationDto;
 import com.backend.api.wiki.model.ArticleListItemDto;
 import com.backend.api.wiki.service.ArticleService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -24,10 +24,10 @@ import static org.springframework.web.bind.annotation.RequestMethod.PUT;
  */
 @RestController
 @RequestMapping(path = "/api/v1/articles")
+@RequiredArgsConstructor
 public class ArticleController {
     private final Logger logger = LoggerFactory.getLogger((ArticleController.class));
-    @Autowired
-    private ArticleService articleService;
+    private final ArticleService articleService;
 
     /**
      * Get endpoint that fetches list of articles
@@ -48,7 +48,7 @@ public class ArticleController {
             return articleService.getUserArticles(pagination, userId);
 
         } else {
-            this.logger.error("Unknown user fetched articles");
+            this.logger.debug("Anonymous user fetched articles");
             return articleService.getPublicArticles(pagination);
         }
     }

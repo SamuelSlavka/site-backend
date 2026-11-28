@@ -1,11 +1,10 @@
 package com.backend.api.wiki.service;
 
-import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.security.utils.KeycloakRoleConverter;
+import com.backend.api.core.error.ForbiddenException;
 import com.backend.api.wiki.entity.Article;
 import com.backend.api.wiki.entity.Section;
-import com.backend.api.wiki.error.NotAllowedException;
-import com.backend.api.wiki.error.NotFoundException;
+import com.backend.api.core.error.NotAllowedException;
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.wiki.model.RevisionCreationDto;
 import com.backend.api.wiki.model.SectionDto;
 import com.backend.api.wiki.model.SectionPaginationDto;
@@ -13,12 +12,12 @@ import com.backend.api.wiki.projection.SectionProjection;
 import com.backend.api.wiki.projection.SectionProjectionImpl;
 import com.backend.api.wiki.repository.ArticleRepository;
 import com.backend.api.wiki.repository.SectionRepository;
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
@@ -27,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.*;
 
 class SectionServiceTest {
@@ -49,8 +49,7 @@ class SectionServiceTest {
     @Mock
     private SectionRepository sectionRepository;
 
-    @Mock
-    private HttpServletRequest servletRequest;
+    @Spy    private WikiPermissions permissions = new WikiPermissions();
 
     @InjectMocks
     private SectionServiceImpl sectionService;
@@ -88,7 +87,7 @@ class SectionServiceTest {
     @DisplayName("Get private section from public endpoint as admin")
     void getPublicSectionPrivateArticleAdmin() throws ForbiddenException, NotFoundException {
         when(sectionRepository.findRecursiveById(sectionId, limit, 0, 0, 10)).thenReturn(List.of(projection));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        doReturn(true).when(permissions).isAdmin();
 
         when(articleRepository.getReferenceById(articleId)).thenReturn(article);
 
@@ -177,7 +176,7 @@ class SectionServiceTest {
     @DisplayName("Get private section as logged admin")
     void getPrivateSectionAsOtherAdmin() throws ForbiddenException, NotFoundException {
         when(sectionRepository.findRecursiveById(sectionId, limit, 0, 0, 10)).thenReturn(List.of(projection));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        doReturn(true).when(permissions).isAdmin();
 
         Article privateArt = Article.builder().id(privateArticleId).isPrivate(true).build();
         privateArt.create("other-user");
@@ -194,7 +193,7 @@ class SectionServiceTest {
     @DisplayName("Get public section as logged admin")
     void getPublicSectionAsOtherAdmin() throws ForbiddenException, NotFoundException {
         when(sectionRepository.findRecursiveById(sectionId, limit, 0, 0, 10)).thenReturn(List.of(projection));
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        doReturn(true).when(permissions).isAdmin();
 
         Article privateArt = Article.builder().id(privateArticleId).isPrivate(false).build();
         privateArt.create("other-user");
@@ -211,7 +210,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Create subsection as article creator")
     void createSubSection() throws ForbiddenException, NotFoundException {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        doReturn(false).when(permissions).isAdmin();
         when(sectionRepository.findByIdAndDeletedFalse(sectionId)).thenReturn(Optional.ofNullable(section));
 
         Article privateArt = Article.builder().id(articleId).isPrivate(true).isPubliclyEditable(false).build();
@@ -229,7 +228,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Create subsection as other")
     void createSubSectionAsOther() {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        doReturn(false).when(permissions).isAdmin();
 
         Article privateArt = Article.builder().id(articleId).isPrivate(true).isPubliclyEditable(false).build();
         privateArt.create(userId);
@@ -247,7 +246,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Create subsection as admin")
     void createSubSectionAsAdmin() throws ForbiddenException, NotFoundException {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(true);
+        doReturn(true).when(permissions).isAdmin();
         when(sectionRepository.findByIdAndDeletedFalse(sectionId)).thenReturn(Optional.ofNullable(section));
 
         Article privateArt = Article.builder().id(articleId).isPrivate(true).isPubliclyEditable(false).build();
@@ -266,7 +265,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Create revision as article creator")
     void createRevision() throws ForbiddenException, NotFoundException {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        doReturn(false).when(permissions).isAdmin();
         when(sectionRepository.findByIdAndDeletedFalse(sectionId)).thenReturn(Optional.ofNullable(section));
 
         Article privateArt = Article.builder().id(articleId).isPrivate(true).build();
@@ -284,7 +283,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Delete subsection as article creator")
     void deleteSection() throws ForbiddenException, NotAllowedException, NotFoundException {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        doReturn(false).when(permissions).isAdmin();
 
         section.setDepth(1);
         when(sectionRepository.findByIdAndDeletedFalse(sectionId)).thenReturn(Optional.ofNullable(section));
@@ -303,7 +302,7 @@ class SectionServiceTest {
     @Test
     @DisplayName("Delete top level section")
     void deleteSectionTooDeep() {
-        when(servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name())).thenReturn(false);
+        doReturn(false).when(permissions).isAdmin();
         when(sectionRepository.findByIdAndDeletedFalse(sectionId)).thenReturn(Optional.ofNullable(section));
 
         Article privateArt = Article.builder().id(articleId).isPrivate(true).build();

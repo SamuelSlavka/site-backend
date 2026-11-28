@@ -1,16 +1,15 @@
 package com.backend.api.scheduled.service;
 
-import com.backend.api.scheduled.cosntants.Constants;
+import com.backend.api.scheduled.constants.Constants;
 import com.backend.api.scheduled.entity.Forecast;
 import com.backend.api.scheduled.entity.Weather;
 import com.backend.api.scheduled.repository.ForecastRepository;
 import com.backend.api.scheduled.repository.WeatherRepository;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Optional;
@@ -22,17 +21,16 @@ public class ApiServiceImpl implements ApiService {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @Value("${OPEN_WEATHER_API}")
-    private String weatherApiKey;
+    private final String weatherApiKey;
+    private final ForecastRepository forecastRepository;
+    private final WeatherRepository weatherRepository;
 
-    @Value("${ALPHA_VANTAGE_API}")
-    private String alphaApiKey;
-
-    @Autowired
-    private ForecastRepository forecastRepository;
-
-    @Autowired
-    private WeatherRepository weatherRepository;
+    public ApiServiceImpl(@Value("${OPEN_WEATHER_API}") String weatherApiKey, ForecastRepository forecastRepository,
+                          WeatherRepository weatherRepository) {
+        this.weatherApiKey = weatherApiKey;
+        this.forecastRepository = forecastRepository;
+        this.weatherRepository = weatherRepository;
+    }
 
     @Override
     @Transactional

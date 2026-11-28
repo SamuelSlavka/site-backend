@@ -2,7 +2,7 @@ package com.backend.api.smart.service;
 
 import com.backend.api.smart.entity.Measurement;
 import com.backend.api.smart.model.MeasurementCreationDto;
-import com.backend.api.wiki.error.NotFoundException;
+import com.backend.api.core.error.NotFoundException;
 
 import java.util.List;
 
