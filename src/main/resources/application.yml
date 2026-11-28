@@ -18,13 +18,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          client-id: site-backend
           issuer-uri: ${ISSUER_URI}
           jwk-set-uri: ${JWK_SET_URI}
-  level:
-    org.springframework.security: DEBUG
-  datasource:
-    autoCommit: false
   mvc:
     dispatch-options-request: true
 
@@ -34,9 +29,6 @@ logging:
       ./logs
     name:
       logs.log
-  level:
-    org:
-      keycloak: DEBUG
 
 management:
   endpoints:
@@ -60,7 +52,6 @@ spring:
       ddl-auto: none
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
       javax:
         persistence:
@@ -97,7 +88,6 @@ spring:
           create-drop
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
     show-sql: true
   flyway:

@@ -1,34 +1,53 @@
 # site backend
 
-App written in Java for smart home stuff, dahsboard and management of md documents. By default, this project needs psql and keycloak instances. Docker
-compose for both can be found in the [site](https://github.com/SamuelSlavka/site) repo. After setting both env
-files to common values (if applicable) and running the docker compose, this application will be fully
-functional.
+REST API for [samsla.org](https://samsla.org): a markdown wiki, a smart-home dashboard (devices and measurements), and scheduled weather data.
 
-### Setup
+Java 25 · Spring Boot 4.2 · PostgreSQL · Flyway · Keycloak (OAuth2 resource server)
 
-    $ cp .env.dist .env     
-For keycloak setup in the`.env` file, set `ISSUER_URI` and `JWK_SET_URI` as a links to your Keycloak instance.
-In the site repo set as following (`site` is name of realm.):
+## Running locally
 
-    ISSUER_URI=http://localhost:8080/realms/site
-    JWK_SET_URI=http://localhost:8080/realms/site/protocol/openid-connect/certs
+The simplest way is `./dev.sh` in the [site](https://github.com/SamuelSlavka/site) repo, which starts Postgres, Keycloak, this backend and the frontend together.
 
-The app needs postgres to run. If you want to
-use test db for development in `.env` set `PROFILE=test`. `PROFILE=dev` will start in mem db. REcursive select of sections won't work. But no local db needed.
-Further also set `POSTGRES_USER` for admin username
-and `POSTGRES_PASSWORD` as admin password in your db instance. 
+To run the backend on its own (with the `site` dev containers running):
 
-If you are not using local db instance change in `application.yml` property `spring.datasource.url` to url leading to
-you psql instance.
-Eg. `url: jdbc:postgresql://localhost:5435/site`
+    $ cp .env.dist .env       # first time only; defaults match the site dev stack
+    $ ./mvnw spring-boot:run
 
-#### Before running you need to init and install:
+The API listens on http://localhost:8090. Swagger UI is at `/api/v1/docs` and requires a bearer token. With devtools, the app restarts when compiled classes change, for example when your IDE builds.
 
-Requires JDK 25. Tests need Docker running (repository tests start a throwaway Postgres via Testcontainers).
+### Configuration
 
-    $ ./mvnw install
+Values are read from environment variables or from `.env` in the working directory:
 
-#### To run the app use following:
+| Variable | Description |
+| --- | --- |
+| `PROFILE` | `psql` (default): Postgres at `localhost:5435/site`. `test`: Postgres at `localhost:5435/test`, schema recreated on each start. `dev`: in-memory H2, no database needed; recursive section queries do not work there. |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database credentials |
+| `ISSUER_URI`, `JWK_SET_URI` | Keycloak realm used to validate tokens, e.g. `http://localhost:8080/realms/site` |
+| `API_KEY` | Key that devices send in the `Api-Key` header when posting measurements |
+| `OPEN_WEATHER_API` | OpenWeather API key; if empty, weather imports fail with a warning in the log |
+| `ALPHA_VANTAGE_API` | Alpha Vantage API key (stocks; currently unused) |
 
-    $ mvn spring-boot:run
+## Build and test
+
+    $ ./mvnw verify
+
+Tests need Docker: repository and scheduler tests start a throwaway Postgres 17 with Testcontainers. They do not need `.env`, a local database, or network access to external APIs.
+
+## Project layout
+
+Packages under `com.backend.api`:
+
+| Package | Contents |
+| --- | --- |
+| `wiki` | Articles, sections, revisions, categories (`/api/v1/articles`, `/api/v1/sections`) |
+| `smart` | Devices and measurements (`/api/v1/devices`, `/api/v1/measurements`) |
+| `scheduled` | OpenWeather import every 30 minutes (`/api/v1/scheduled`) |
+| `security` | JWT resource-server config, Keycloak role mapping, CORS |
+| `core` | Shared entities (soft delete, ownership), error handling |
+
+Database migrations live in `src/main/resources/db/migration` and run with Flyway on startup.
+
+## Deployment
+
+Pushing to `main` deploys to production. The GitHub Actions workflow builds and tests with `./mvnw`, pushes the `samsla/site-backend:latest` image to Docker Hub, and restarts the container on the server (`--network host`, port 8090, behind the nginx in the `site` repo).
