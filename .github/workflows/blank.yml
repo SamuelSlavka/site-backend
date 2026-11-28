@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency: # never run two deploys against the server at once
+  group: deploy-backend
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,16 +44,37 @@ jobs:
         with:
           context: .
           push: true
-          tags: samsla/site-backend:latest
-      - name: Connect
-        uses: appleboy/ssh-action@master
+          # the SHA tag is what gets deployed, so any earlier build can be rolled back to
+          tags: |
+            samsla/site-backend:${{ github.sha }}
+            samsla/site-backend:latest
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.KEY }}
+          command_timeout: 10m
           script: |
+            set -euo pipefail
+            cd site
+            umask 077
             echo "${{ secrets.SERVER_ENV_PROD }}" > .env-backend
-            docker pull samsla/site-backend:latest
-            docker rm -f site-backend
-            docker run --env-file .env-backend -d --name site-backend --network host samsla/site-backend
-            rm .env-backend 2> /dev/null
+            export BACKEND_TAG=${{ github.sha }}
+
+            if docker compose config --services | grep -qx backend; then
+              docker compose pull --quiet backend
+              # the old standalone container (pre-compose); no-op once migrated
+              docker rm -f site-backend 2>/dev/null || true
+              # --wait fails the deploy if the new container doesn't become healthy
+              docker compose up -d --no-deps --wait --wait-timeout 300 backend
+            else
+              # legacy: the server's site checkout doesn't define the backend service yet. Remove this branch
+              # once the site repo's compose hardening is deployed.
+              docker pull samsla/site-backend:$BACKEND_TAG
+              docker rm -f site-backend 2>/dev/null || true
+              docker run --env-file .env-backend -d --restart unless-stopped --name site-backend --network host \
+                samsla/site-backend:$BACKEND_TAG
+            fi
+            docker image prune -f

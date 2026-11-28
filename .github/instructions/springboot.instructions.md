@@ -49,3 +49,8 @@ description: 'Spring Boot 3 and Java backend development standards for this repo
 - Use `./mvnw test` for focused validation and `./mvnw verify` as the verification gate so configured integration tests are not skipped.
 - Run the build with the existing Maven wrapper and preserve the executable JAR/Docker workflow.
 - Check for Lombok-generated code only after Maven annotation processing succeeds; do not replace Lombok patterns unnecessarily.
+
+
+## Commit format
+
+- Dont add Claude as commit author. Use my GitHub account for commits.
