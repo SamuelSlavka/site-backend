@@ -1,14 +1,14 @@
 package com.backend.api.scheduled.tasks;
 
+import lombok.RequiredArgsConstructor;
 import com.backend.api.scheduled.service.ApiService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ScheduledTask {
-    @Autowired
-    private ApiService apiService;
+    private final ApiService apiService;
 
     // Runs every 30 minutes
     @Scheduled(fixedRate = 1800000)

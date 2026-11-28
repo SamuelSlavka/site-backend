@@ -1,237 +1,131 @@
 package com.backend.api.wiki.service;
 
-import com.backend.api.security.error.ForbiddenException;
-import com.backend.api.security.utils.KeycloakRoleConverter;
-import com.backend.api.wiki.entity.Article;
+import com.backend.api.core.error.ForbiddenException;
+import com.backend.api.core.error.NotAllowedException;
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.wiki.entity.Revision;
 import com.backend.api.wiki.entity.Section;
-import com.backend.api.wiki.error.NotAllowedException;
-import com.backend.api.wiki.error.NotFoundException;
 import com.backend.api.wiki.model.RevisionCreationDto;
 import com.backend.api.wiki.model.SectionDto;
 import com.backend.api.wiki.model.SectionPaginationDto;
 import com.backend.api.wiki.projection.SectionProjection;
 import com.backend.api.wiki.repository.ArticleRepository;
 import com.backend.api.wiki.repository.SectionRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
-/**
- * @inheritDoc
- */
 @Service
 public class SectionServiceImpl implements SectionService {
-    private final Logger logger = LoggerFactory.getLogger((SectionServiceImpl.class));
-    @Autowired
-    private ArticleRepository articleRepository;
-    @Autowired
-    private SectionRepository sectionRepository;
-    @Autowired
-    private HttpServletRequest servletRequest;
+    private static final Logger logger = LoggerFactory.getLogger(SectionServiceImpl.class);
 
-    /**
-     * @inheritDoc
-     */
-    @Override
-    @Transactional
-    public List<SectionDto> getPublicSection(String sectionId, SectionPaginationDto page) throws NotFoundException,
-            ForbiddenException {
-        List<SectionDto> sectionDtoList = getSectionList(sectionId, page);
-        SectionDto head = sectionDtoList.get(0);
+    private final ArticleRepository articleRepository;
+    private final SectionRepository sectionRepository;
+    private final WikiPermissions permissions;
 
-        if (Objects.isNull(head.getArticle()) || this.readPublicDisabled(head.getArticle())) {
-            throw new ForbiddenException("You cant view this section");
-        }
-
-        this.logger.info("Got section {} and {} subsections", sectionId, sectionDtoList.size());
-        return sectionDtoList;
+    public SectionServiceImpl(ArticleRepository articleRepository, SectionRepository sectionRepository,
+                              WikiPermissions permissions) {
+        this.articleRepository = articleRepository;
+        this.sectionRepository = sectionRepository;
+        this.permissions = permissions;
     }
 
-    /**
-     * @inheritDoc
-     */
     @Override
-    @Transactional
-    public List<SectionDto> getSection(String sectionId, String userId, SectionPaginationDto page) throws NotFoundException, ForbiddenException {
-        this.logger.info("User {}", userId);
-        List<SectionDto> sectionList = this.getSectionList(sectionId, page);
-        SectionDto head = sectionList.get(0);
-
-        if (this.readAnyDisabled(head.getArticle(), userId)) {
-            throw new ForbiddenException("You cant view this section");
-        }
-        this.logger.info("User {} got section {} and {} subsections", userId, sectionId, sectionList.size());
-        return sectionList;
+    @Transactional(readOnly = true)
+    public List<SectionDto> getPublicSection(String sectionId, SectionPaginationDto page) {
+        return getReadableSectionList(sectionId, null, page);
     }
 
-    /**
-     * @inheritDoc
-     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<SectionDto> getSection(String sectionId, String userId, SectionPaginationDto page) {
+        return getReadableSectionList(sectionId, userId, page);
+    }
+
     @Override
     @Transactional
-    public SectionDto createSubSection(String id, RevisionCreationDto revisionContent, String userId) throws NotFoundException, ForbiddenException {
-        Section superSection = sectionRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Section not found"));
-        Set<Section> subSections = superSection.getSubsections();
-
-        if (this.createDisabled(superSection, userId)) {
-            throw new ForbiddenException("You cant view this section");
+    public SectionDto createSubSection(String id, RevisionCreationDto revisionContent, String userId) {
+        Section superSection = findSection(id);
+        if (!permissions.canAddSubsection(superSection, userId)) {
+            throw new ForbiddenException("You cant add a section here");
         }
-
-        Revision revision = new Revision(revisionContent, userId);
-        Section newSection = new Section(revision, superSection, userId);
-
-        subSections.add(newSection);
-        superSection.setSubsections(subSections);
-
+        if (superSection.getDepth() >= Section.MAX_DEPTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Maximum section depth reached");
+        }
+        Section newSection = new Section(new Revision(revisionContent, userId), superSection, userId);
+        superSection.getSubsections().add(newSection);
         sectionRepository.save(newSection);
         sectionRepository.flush();
-        this.logger.info("User {} created subsection {}", userId, newSection.getId());
+        logger.info("User {} created subsection {}", userId, newSection.getId());
         return new SectionDto(newSection);
     }
 
-    /**
-     * @inheritDoc
-     */
     @Override
     @Transactional
-    public SectionDto createRevision(String id, RevisionCreationDto revisionContent, String userId) throws NotFoundException, ForbiddenException {
-        Section section = sectionRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Section not found"));
-        List<Revision> revisions = section.getRevisions();
-
-        if (this.writeDisabled(section, userId)) {
-            throw new ForbiddenException("You cant view this section");
+    public SectionDto createRevision(String id, RevisionCreationDto revisionContent, String userId) {
+        Section section = findSection(id);
+        if (!permissions.canModify(section, userId)) {
+            throw new ForbiddenException("You cant edit this section");
         }
-
-        Revision revision = new Revision(revisionContent);
-
-        revisions.add(revision);
-        section.setRevisions(revisions);
+        Revision revision = new Revision(revisionContent, userId);
+        section.getRevisions().add(revision);
         section.setLatestRevision(revision);
         sectionRepository.flush();
-        this.logger.info("User {} updated revision {}", userId, revision.getId());
+        logger.info("User {} updated revision {}", userId, revision.getId());
         return new SectionDto(section);
     }
 
-    /**
-     * @inheritDoc
-     */
     @Override
     @Transactional
-    public void deleteSection(String id, String userId) throws NotFoundException, NotAllowedException,
-            ForbiddenException {
-        Section section = sectionRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Section not found"));
-
-        if (this.writeDisabled(section, userId)) {
+    public void deleteSection(String id, String userId) {
+        Section section = findSection(id);
+        if (!permissions.canModify(section, userId)) {
             throw new ForbiddenException("You cant delete this section");
         }
-
         if (section.getDepth() == 0) {
             throw new NotAllowedException("Cant delete top section");
         }
-
         section.delete();
         sectionRepository.save(section);
-        this.logger.info("User {} deleted section {}", userId, section.getId());
+        logger.info("User {} deleted section {}", userId, section.getId());
     }
 
-
-    /**
-     * Checks if the user has right for editing
-     *
-     * @param section section that user is accessing
-     * @param userId  user id
-     * @return returns true if section was not created by current user
-     */
-    private boolean writeDisabled(Section section, String userId) {
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(section.getCreatedBy()) && section.getCreatedBy().equals(userId);
-        return !isCreatedByCurrent && !isAdmin;
-    }
-
-    /**
-     * Checks if the user has right for editing
-     *
-     * @param section section that user is accessing
-     * @param userId  user id
-     * @return returns true if section was not created by current user and the user is not an admin and the article
-     * is not publicly editable
-     */
-    private boolean createDisabled(Section section, String userId) {
-        Article article = section.getArticle();
-        boolean isPubliclyEditable = Objects.nonNull(article) ? article.getIsPubliclyEditable() : false;
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(section.getCreatedBy()) && section.getCreatedBy().equals(userId);
-        return !isCreatedByCurrent && !isAdmin && !isPubliclyEditable;
-    }
-
-    /**
-     * Checks if the user has right for editing
-     *
-     * @param article_id article id containing this section
-     * @param userId     user id
-     * @return returns true if user is not creator while article is private
-     */
-    private boolean readAnyDisabled(String article_id, String userId) {
-        Article article = this.articleRepository.getReferenceById(article_id);
-        boolean isAdmin = this.servletRequest.isUserInRole(KeycloakRoleConverter.rolesEnum.ADMIN.name());
-        boolean isCreatedByCurrent = !Objects.isNull(article.getCreatedBy()) && article.getCreatedBy().equals(userId);
-        return article.getIsPrivate() && (!isCreatedByCurrent && !isAdmin);
-    }
-
-    /**
-     * Checks if the not logged-in user has right for editing
-     *
-     * @param article_id article id containing this section
-     * @return returns true if the article is private
-     */
-    private boolean readPublicDisabled(String article_id) {
-        Article article = this.articleRepository.getReferenceById(article_id);
-        return article.getIsPrivate();
-    }
-
-    /**
-     * Transform Section Projection to Dto
-     *
-     * @param proj input projection
-     * @return returns section DTO
-     */
     public SectionDto sectionProjectionToDto(SectionProjection proj) {
         return new SectionDto(proj.getId(), proj.getLatestRevision(), proj.getSuperSection(), proj.getSectionOrder(),
                 proj.getDepth(), proj.getCreatedBy(), proj.getArticle(), proj.getText(), proj.getTitle());
     }
 
+    private Section findSection(String id) {
+        return sectionRepository.findByIdAndDeletedFalse(id).orElseThrow(() -> new NotFoundException("Section not found"));
+    }
 
     /**
-     * Fetches section list from repository and transforms it into Dto list
-     *
-     * @param sectionId parent section id
-     * @param page      section pagination data
-     * @return returns list of sections containing parent and descendants
-     * @throws NotFoundException thrown when no section was found
+     * @param userId null for anonymous requests
      */
-    private List<SectionDto> getSectionList(String sectionId, SectionPaginationDto page) throws NotFoundException {
+    private List<SectionDto> getReadableSectionList(String sectionId, String userId, SectionPaginationDto page) {
+        List<SectionDto> sections = getSectionList(sectionId, page);
+        String articleId = sections.getFirst().getArticle();
+        if (Objects.isNull(articleId) || !permissions.canRead(articleRepository.getReferenceById(articleId), userId)) {
+            throw new ForbiddenException("You cant view this section");
+        }
+        logger.info("User {} got section {} and {} subsections", userId, sectionId, sections.size());
+        return sections;
+    }
+
+    private List<SectionDto> getSectionList(String sectionId, SectionPaginationDto page) {
         int start = page.getPage() * page.getPageSize();
-        int end = (page.getPage() + 1) * page.getPageSize();
-        this.logger.info("Section {} limit {} init {} start {} end {}", sectionId, page.getLimit(),
-                page.getInitDepth(), start, end);
+        int end = start + page.getPageSize();
         List<SectionProjection> sectionProjectionList = sectionRepository.findRecursiveById(sectionId,
                 page.getLimit(), page.getInitDepth(), start, end);
-
         if (sectionProjectionList.isEmpty()) {
             throw new NotFoundException("Section not found");
         }
-
         return sectionProjectionList.stream().map(this::sectionProjectionToDto).toList();
     }
 }

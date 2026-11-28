@@ -21,7 +21,8 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint {
             final AuthenticationException e)
             throws IOException {
 
-        logger.error("Unauthorized error. Message - {}", e.getMessage());
+        // expected for every anonymous request to a protected endpoint, so not an error
+        logger.debug("Unauthorized {} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
         response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Error -> Unauthorized");
     }
 }

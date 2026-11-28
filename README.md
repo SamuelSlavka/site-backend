@@ -26,7 +26,6 @@ Values are read from environment variables or from `.env` in the working directo
 | `ISSUER_URI`, `JWK_SET_URI` | Keycloak realm used to validate tokens, e.g. `http://localhost:8080/realms/site` |
 | `API_KEY` | Key that devices send in the `Api-Key` header when posting measurements |
 | `OPEN_WEATHER_API` | OpenWeather API key; if empty, weather imports fail with a warning in the log |
-| `ALPHA_VANTAGE_API` | Alpha Vantage API key (stocks; currently unused) |
 
 ## Build and test
 
@@ -43,10 +42,23 @@ Packages under `com.backend.api`:
 | `wiki` | Articles, sections, revisions, categories (`/api/v1/articles`, `/api/v1/sections`) |
 | `smart` | Devices and measurements (`/api/v1/devices`, `/api/v1/measurements`) |
 | `scheduled` | OpenWeather import every 30 minutes (`/api/v1/scheduled`) |
-| `security` | JWT resource-server config, Keycloak role mapping, CORS |
-| `core` | Shared entities (soft delete, ownership), error handling |
+| `security` | JWT resource-server config, Keycloak role mapping, CORS, URL access rules |
+| `core` | Shared entities (soft delete, ownership), exceptions and the API error handler |
 
 Database migrations live in `src/main/resources/db/migration` and run with Flyway on startup.
+
+## Access rules
+
+| Who | May |
+| --- | --- |
+| Anyone | Read public articles and sections, devices, measurements, weather; `GET /actuator/health` |
+| Devices (`Api-Key` header) | `POST /api/v1/measurements` for a registered device |
+| Signed-in users | Create articles; edit and delete their own content; add sections to publicly editable articles |
+| `ADMIN` realm role | Everything above for all content; create and delete devices |
+
+Wiki ownership rules live in `wiki/service/WikiPermissions`; URL rules in `security/config/WebSecurityConfig`. Only the `health` actuator endpoint is exposed.
+
+Errors are returned as `{"status": "...", "message": "..."}`, e.g. `title: must not be blank` for invalid request bodies.
 
 ## Deployment
 

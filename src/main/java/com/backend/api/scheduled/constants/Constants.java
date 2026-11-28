@@ -1,4 +1,4 @@
-package com.backend.api.scheduled.cosntants;
+package com.backend.api.scheduled.constants;
 
 public class Constants {
     public final static String forecastBaseUrl = "https://api.openweathermap.org/data/2.5/forecast?lat=50.07&lon=14.43";

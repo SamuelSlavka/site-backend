@@ -1,72 +1,72 @@
 package com.backend.api.smart.service;
 
+import com.backend.api.core.error.NotFoundException;
 import com.backend.api.smart.entity.Device;
 import com.backend.api.smart.entity.Measurement;
 import com.backend.api.smart.model.MeasurementCreationDto;
 import com.backend.api.smart.repository.DeviceRepository;
 import com.backend.api.smart.repository.MeasurementRepository;
-import com.backend.api.wiki.error.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-
-import static java.time.LocalDateTime.now;
 
 @Service
 public class MeasurementServiceImpl implements MeasurementService {
-    private final Logger logger = LoggerFactory.getLogger((MeasurementServiceImpl.class));
+    private static final Logger logger = LoggerFactory.getLogger(MeasurementServiceImpl.class);
 
-    @Autowired
-    private MeasurementRepository measurementRepository;
-    @Autowired
-    private DeviceRepository deviceRepository;
+    /** "all" view: every 6th measurement over the whole history. */
+    private static final int ALL_SAMPLE_EVERY = 6;
+    /** Views longer than a day: every 3rd measurement. */
+    private static final int LONG_SAMPLE_EVERY = 3;
+
+    private final MeasurementRepository measurementRepository;
+    private final DeviceRepository deviceRepository;
+
+    public MeasurementServiceImpl(MeasurementRepository measurementRepository, DeviceRepository deviceRepository) {
+        this.measurementRepository = measurementRepository;
+        this.deviceRepository = deviceRepository;
+    }
 
     @Override
+    @Transactional(readOnly = true)
     public Measurement getLatestMeasurement() {
         Device device = deviceRepository.findFirstByIsMainTrue();
-        if (Objects.nonNull(device)) {
-            return measurementRepository.findFirst(device);
-        }
-        return null;
+        return Objects.nonNull(device) ? measurementRepository.findFirst(device) : null;
     }
 
+    /**
+     * @param offset days to look back: 0 = whole history (sampled), 1 = last day (every measurement),
+     *               more = last {@code offset} days (sampled)
+     */
     @Override
-    public List<Measurement> getMeasurementsFrom(long offset, String deviceId) throws NotFoundException {
-
-        LocalDateTime start = now().minusDays((offset));
-        Device device = deviceRepository.findById(deviceId)
-                .orElseThrow(() -> new NotFoundException("Device not found"));
+    @Transactional(readOnly = true)
+    public List<Measurement> getMeasurementsFrom(long offset, String deviceId) {
+        Device device = findDevice(deviceId);
+        LocalDateTime start = LocalDateTime.now().minusDays(offset);
         if (offset == 0) {
-            // every hour
-            return measurementRepository.findAllWithoutOffset(device.getId(), 6);
+            return measurementRepository.findAllWithoutOffset(device.getId(), ALL_SAMPLE_EVERY);
         } else if (offset == 1) {
-            // every 10 minus
             return measurementRepository.findAllWithOffset(device, start);
-        } else {
-            // every half hour
-            return measurementRepository.findAllWithOffsetAndFilter(device.getId(), start, 3);
         }
+        return measurementRepository.findAllWithOffsetAndFilter(device.getId(), start, LONG_SAMPLE_EVERY);
     }
 
     @Override
+    @Transactional
     public Measurement createMeasurement(MeasurementCreationDto dto) {
-        logger.info("Creating measurement for {}", dto.getDevice());
-        Optional<Device> device = deviceRepository.findById(dto.getDevice());
-
         Measurement measurement = new Measurement(dto);
-
-        if (device.isPresent()) {
-            logger.info("Adding to device");
-            measurement.setDevice(device.get());
-        }
-
+        measurement.setDevice(findDevice(dto.getDevice()));
         measurementRepository.save(measurement);
+        logger.debug("Stored measurement for device {}", dto.getDevice());
         return measurement;
+    }
+
+    private Device findDevice(String id) {
+        return deviceRepository.findById(id).orElseThrow(() -> new NotFoundException("Device not found"));
     }
 }

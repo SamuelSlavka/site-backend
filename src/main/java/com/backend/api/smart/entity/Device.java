@@ -6,16 +6,16 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.HashSet;
-import java.util.Set;
-
+/**
+ * Measuring device. Its measurements are queried through MeasurementRepository instead of a mapped collection,
+ * which would load the device's whole history every time the device is loaded.
+ */
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Device {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
@@ -24,16 +24,8 @@ public class Device {
 
     private Boolean isMain = false;
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, mappedBy = "device")
-    private Set<Measurement> measurements = new HashSet<>();
-
-    public Device(String name) {
-        this.name = name;
-        this.isMain = false;
-    }
-
     public Device(String name, Boolean isMain) {
         this.name = name;
-        this.isMain = isMain;
+        this.isMain = Boolean.TRUE.equals(isMain);
     }
 }

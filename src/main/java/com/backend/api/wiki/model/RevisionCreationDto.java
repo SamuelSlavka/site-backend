@@ -1,14 +1,16 @@
 package com.backend.api.wiki.model;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import org.springframework.lang.NonNull;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
 public class RevisionCreationDto {
-    @NonNull
+    @NotBlank
     private String title;
-    @NonNull
+    @NotBlank
     private String text;
 }

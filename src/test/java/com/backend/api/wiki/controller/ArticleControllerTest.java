@@ -118,7 +118,7 @@ class ArticleControllerTest {
 
         mockMvc.perform(post("/api/v1/articles").contentType(MediaType.APPLICATION_JSON)
                         .content("{ \"isPrivate\": false}")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Message not readable"));
+                .andExpect(jsonPath("$.message").value("isPubliclyEditable: must not be null, title: must not be blank"));
     }
 
     @Test
@@ -150,7 +150,7 @@ class ArticleControllerTest {
 
         mockMvc.perform(put("/api/v1/articles/" + articleId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"isPrivate\": false}")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Message not readable"));
+                .andExpect(jsonPath("$.message").value("isPubliclyEditable: must not be null, title: must not be blank"));
     }
 
     @Test

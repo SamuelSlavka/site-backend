@@ -1,20 +1,23 @@
 package com.backend.api.smart.model;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import org.springframework.lang.NonNull;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Data
+@NoArgsConstructor
 @AllArgsConstructor
 public class MeasurementCreationDto {
-    @NonNull
+    @NotNull
     private Double temperature;
-    @NonNull
+    @NotNull
     private Double humidity;
-    @NonNull
+    @NotNull
     private LocalDateTime measuredAt;
-    @NonNull
+    @NotBlank
     private String device;
 }

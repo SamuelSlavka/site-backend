@@ -1,6 +1,6 @@
 package com.backend.api.wiki.repository;
 
-import com.backend.api.core.repository.OwnedRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 import com.backend.api.wiki.entity.Section;
 import com.backend.api.wiki.projection.SectionProjection;
 import jakarta.validation.constraints.NotNull;
@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface SectionRepository extends OwnedRepository<Section, String> {
+public interface SectionRepository extends JpaRepository<Section, String> {
 
     /**
      * Finds a list of sections, that contains parent specified by id and all of its descendants until specified
@@ -49,7 +49,7 @@ public interface SectionRepository extends OwnedRepository<Section, String> {
                 WHERE
             		child.deleted IS FALSE AND
                     child.depth < :limit AND
-                    (child.depth <> :initDepth OR (child.section_order > :pageStart AND child.section_order < :pageEnd))
+                    (child.depth <> :initDepth OR (child.section_order >= :pageStart AND child.section_order < :pageEnd))
             )
             SELECT
                 sr.*
