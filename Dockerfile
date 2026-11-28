@@ -1,4 +1,4 @@
-FROM eclipse-temurin:20-jdk-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 RUN mkdir /app
 COPY target/*.jar app.jar

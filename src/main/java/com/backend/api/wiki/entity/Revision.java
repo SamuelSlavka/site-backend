@@ -6,7 +6,7 @@ import com.backend.api.wiki.model.RevisionCreationDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Getter
@@ -14,7 +14,7 @@ import org.hibernate.annotations.Where;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Where(clause = SoftDeletableEntity.SOFT_DELETED_CLAUSE)
+@SQLRestriction(SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "revision")
 public class Revision extends OwnedEntity {
     @Id

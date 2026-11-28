@@ -20,6 +20,8 @@ public class ApiServiceImpl implements ApiService {
 
     private static final Logger logger = LoggerFactory.getLogger(ApiServiceImpl.class);
 
+    private final RestTemplate restTemplate = new RestTemplate();
+
     @Value("${OPEN_WEATHER_API}")
     private String weatherApiKey;
 
@@ -46,7 +48,6 @@ public class ApiServiceImpl implements ApiService {
     @Transactional
     public void callWeatherApi() {
         String weatherUrl = String.format("%s&appid=%s&units=metric", Constants.weatherBaseUrl, weatherApiKey);
-        RestTemplate restTemplate = new RestTemplate();
         try {
             Weather weatherResponse = restTemplate.getForObject(weatherUrl, Weather.class);
             Optional<Forecast> forecast = forecastRepository.findById(Constants.weatherId);
@@ -58,7 +59,7 @@ public class ApiServiceImpl implements ApiService {
             }
             logger.info("Weather Task executed");
         } catch (Exception e) {
-            logger.info("Weather Task failed");
+            logger.warn("Weather Task failed", e);
         }
     }
 
@@ -71,7 +72,6 @@ public class ApiServiceImpl implements ApiService {
     @Transactional
     public void callForecastApi() {
         String forecastUrl = String.format("%s&appid=%s&units=metric&cnt=9", Constants.forecastBaseUrl, weatherApiKey);
-        RestTemplate restTemplate = new RestTemplate();
         try {
             Forecast forecastResponse = restTemplate.getForObject(forecastUrl, Forecast.class);
             if (forecastResponse != null) {
@@ -82,7 +82,7 @@ public class ApiServiceImpl implements ApiService {
             }
             logger.info("Forecast Task executed");
         } catch (Exception e) {
-            logger.info("Forecast Task failed");
+            logger.warn("Forecast Task failed", e);
         }
     }
 

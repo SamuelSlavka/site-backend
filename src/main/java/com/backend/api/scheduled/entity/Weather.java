@@ -23,6 +23,8 @@ import java.util.List;
 public class Weather {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // OpenWeather payloads carry their own "id" (city / condition code); never let it become our primary key
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)

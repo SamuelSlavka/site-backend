@@ -7,7 +7,7 @@ import com.backend.api.wiki.model.ArticleListItemDto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Where(clause = SoftDeletableEntity.SOFT_DELETED_CLAUSE)
+@SQLRestriction(SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "article")
 public class Article extends OwnedEntity {
     @Id

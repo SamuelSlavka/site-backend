@@ -12,8 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,21 +38,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ArticleControllerTest {
     final String articleId = "some-uid";
     final String userId = "some-uid";
-    @MockBean
+    @MockitoBean
     SecurityContext securityContext;
     @Autowired
     private MockMvc mockMvc;
-    @MockBean
+    @MockitoBean
     private ArticleRepository articleRepository;
-    @MockBean
+    @MockitoBean
     private CategoryRepository categoryRepository;
-    @MockBean
+    @MockitoBean
     private SectionRepository sectionRepository;
-    @MockBean
+    @MockitoBean
     private ArticleService articleService;
-    @MockBean
+    @MockitoBean
     private SecurityFilterChain securityFilterChain;
-    @MockBean
+    @MockitoBean
     private Jwt jwt;
     private Article article;
     private ArticleListItemDto articleDto;
