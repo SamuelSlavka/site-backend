@@ -9,7 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.ws.rs.NotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Objects;
 
@@ -41,7 +42,7 @@ public class DeviceServiceImpl implements DeviceService {
 
     @Override
     public void deleteDevice(String id) {
-        Device device = deviceRepository.findById(id).orElseThrow(() -> new NotFoundException("Device not found"));
+        Device device = deviceRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Device not found"));
         logger.info("Deleting device");
         deviceRepository.delete(device);
     }

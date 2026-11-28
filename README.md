@@ -25,7 +25,9 @@ Eg. `url: jdbc:postgresql://localhost:5435/site`
 
 #### Before running you need to init and install:
 
-    $ mvn install
+Requires JDK 25. Tests need Docker running (repository tests start a throwaway Postgres via Testcontainers).
+
+    $ ./mvnw install
 
 #### To run the app use following:
 

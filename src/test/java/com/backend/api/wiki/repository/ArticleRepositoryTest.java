@@ -9,7 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+import com.backend.api.Utils.PostgresTestcontainersConfig;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @ActiveProfiles("test")
 @SpringBootTest
+@Import(PostgresTestcontainersConfig.class)
+@Sql(statements = "TRUNCATE TABLE categories, category, revision, section, article CASCADE") // test classes share one database
 class ArticleRepositoryTest {
     @Autowired
     private ArticleRepository articleRepository;

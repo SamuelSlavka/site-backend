@@ -9,11 +9,12 @@ import lombok.Setter;
 @Entity
 @Setter
 @Getter
-@Embeddable
 @Table(name = "weather_description")
 public class WeatherDescription {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // OpenWeather payloads carry their own "id" (city / condition code); never let it become our primary key
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
 
     @JsonProperty("main")

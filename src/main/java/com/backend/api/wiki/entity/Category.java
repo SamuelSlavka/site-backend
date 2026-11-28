@@ -4,7 +4,7 @@ import com.backend.api.core.entity.SoftDeletableEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.List;
 
@@ -14,7 +14,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Where(clause = SoftDeletableEntity.SOFT_DELETED_CLAUSE)
+@SQLRestriction(SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "category", uniqueConstraints = @UniqueConstraint(name = "category_unique", columnNames =
         "category_name"))
 public class Category extends SoftDeletableEntity {

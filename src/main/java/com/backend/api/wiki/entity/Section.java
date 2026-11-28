@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.*;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.*;
 
@@ -18,7 +18,7 @@ import java.util.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Where(clause = SoftDeletableEntity.SOFT_DELETED_CLAUSE)
+@SQLRestriction(SoftDeletableEntity.SOFT_DELETED_CLAUSE)
 @Table(name = "section")
 public class Section extends OwnedEntity {
 

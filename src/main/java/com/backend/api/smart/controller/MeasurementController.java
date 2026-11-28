@@ -11,7 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
-import javax.ws.rs.NotAuthorizedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 /**
@@ -57,6 +58,6 @@ public class MeasurementController {
             return measurementService.createMeasurement(request);
         }
 
-        throw new NotAuthorizedException("Wrong api key");
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong api key");
     }
 }
