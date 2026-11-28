@@ -21,12 +21,7 @@ spring:
   mvc:
     dispatch-options-request: true
 
-logging:
-  file:
-    path:
-      ./logs
-    name:
-      logs.log
+# Logs go to stdout only; in production Docker collects and rotates them (docker compose logs backend).
 
 management:
   endpoints:
